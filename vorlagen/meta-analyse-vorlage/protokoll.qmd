@@ -1,0 +1,105 @@
+---
+title: "Protokoll: [Titel Ihrer Meta-Analyse]"
+author: "[Ihr Name]"
+date: today
+lang: de
+format:
+  html:
+    toc: true
+    embed-resources: true
+---
+
+<!--
+Arbeitspaket 1. Die Gliederung folgt PRISMA-P (Shamseer et al., 2015).
+Ersetzen Sie alle Texte in eckigen Klammern. Schreiben Sie im Futur:
+Das Protokoll beschreibt, was Sie tun WERDEN.
+-->
+
+## Hintergrund und Fragestellung
+
+[Zwei bis drei Absätze: Was ist bekannt? Welche Lücke schließt diese Meta-Analyse? Gibt es schon Reviews zur selben Frage, und was machen Sie anders?]
+
+**Forschungsfrage:** [Eine präzise Frage in einem Satz.]
+
+## Ein- und Ausschlusskriterien (PICOS)
+
+| Element | Einschluss | Ausschluss |
+|:--|:--|:--|
+| Population | [ ] | [ ] |
+| Intervention | [ ] | [ ] |
+| Comparison | [ ] | [ ] |
+| Outcome | [ ] | [ ] |
+| Study design | [ ] | [ ] |
+
+Weitere Kriterien: [Sprache, Publikationszeitraum, Publikationsstatus.]
+
+## Informationsquellen
+
+| Datenbank | Plattform | Geplantes Suchdatum |
+|:--|:--|:--|
+| [PubMed/MEDLINE] | [ ] | [ ] |
+| [PsycINFO] | [ ] | [ ] |
+| [CENTRAL] | [ ] | [ ] |
+
+Zusätzliche Quellen: [Referenzlisten, frühere Reviews, Studienregister.]
+
+## Suchstrategie
+
+```{r}
+#| label: suchstring
+# Ein Vektor pro Suchblock; Synonyme werden mit OR verbunden,
+# die Blöcke mit AND. So bleibt die Suche dokumentiert und leicht zu ändern.
+population_terms <- c("depress*")
+intervention_terms <- c("\"problem solving\"")
+design_terms <- c("random*")
+
+combine_with_or <- function(terms) {
+  paste0("(", paste(terms, collapse = " OR "), ")")
+}
+
+search_string <- paste(
+  combine_with_or(population_terms),
+  combine_with_or(intervention_terms),
+  combine_with_or(design_terms),
+  sep = " AND "
+)
+cat(search_string)
+```
+
+## Studienauswahl
+
+[Wer screent? Zwei Personen unabhängig? Mit welchem Werkzeug? Wie werden Abweichungen geklärt? Wie groß ist die Kalibrierungsrunde, und welches κ streben Sie an?]
+
+## Datenextraktion
+
+[Welche Variablen (Verweis auf `data/raw/codebuch.md`)? Doppelte Extraktion? Umgang mit fehlenden Angaben, z. B. Autor:innen anschreiben?]
+
+## Risk of Bias
+
+[Welches Instrument (z. B. RoB 2)? Wer bewertet? Wie gehen die Urteile in die Analyse ein?]
+
+## Geplante Analysen
+
+**Effektmaß:** [z. B. Hedges g; positives Vorzeichen = Vorteil für die Intervention.]
+
+**Mehrere Effektstärken pro Studie:** [Auswahlregel, Zusammenfassen mit angenommener Korrelation, oder Drei-Ebenen-Modell.]
+
+**Modell:** [z. B. Random-Effects-Modell, REML, Hartung-Knapp-Korrektur.]
+
+**Heterogenität:** [τ, I², Prädiktionsintervall.]
+
+**Moderatoren und Subgruppen:** [Höchstens drei bis fünf, jede mit einer Begründung und der erwarteten Richtung.]
+
+**Small-Study-Effekte:** [z. B. Funnel Plot, Egger-Test, PET-PEESE, Selektionsmodell.]
+
+**Sensitivitätsanalysen:** [z. B. nur geringes Verzerrungsrisiko, ohne Ausreißer, alternative Annahmen.]
+
+**Vertrauenswürdigkeit der Evidenz:** [z. B. GRADE.]
+
+## Abweichungen vom Protokoll
+
+[Bleibt zunächst leer. Jede spätere Abweichung wird hier mit Datum und Begründung eingetragen.]
+
+## Registrierung
+
+[PROSPERO- oder OSF-Nummer, sobald registriert.]

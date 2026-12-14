@@ -1,0 +1,123 @@
+---
+title: "Bericht: [Titel Ihrer Meta-Analyse]"
+author: "[Ihr Name]"
+date: today
+lang: de
+format:
+  html:
+    toc: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+---
+
+<!--
+Arbeitspaket 3. Dieser Bericht rechnet nichts selbst: Er liest die Ergebnisse
+ein, die 03_analysis.R gespeichert hat. So gibt es genau eine Stelle, an der
+gerechnet wird. Vor dem Rendern einmal source("run_all.R") ausführen.
+-->
+
+```{r}
+#| label: setup
+library(metafor)
+
+models <- readRDS("output/models.rds")
+results_overview <- read.csv("output/results_overview.csv")
+multiverse_results <- read.csv("output/multiverse_results.csv")
+
+main_model <- models$main_model
+prediction <- predict(main_model)
+```
+
+## Eingeschlossene Studien
+
+Die Analyse umfasst **`r main_model$k` Studien**.
+
+[PRISMA-Flussdiagramm und Tabelle der Studienmerkmale einfügen.]
+
+## Hauptergebnis
+
+Der gepoolte Effekt beträgt g = `r round(coef(main_model)[[1]], 2)` (95%-KI [`r round(main_model$ci.lb, 2)`, `r round(main_model$ci.ub, 2)`]). Das Prädiktionsintervall reicht von `r round(prediction$pi.lb, 2)` bis `r round(prediction$pi.ub, 2)`.
+
+```{r}
+#| label: fig-forest
+#| fig-cap: "Forest Plot der Hauptanalyse (Random-Effects-Modell, REML, Hartung-Knapp)."
+#| fig-height: 8
+forest(
+  main_model,
+  order = "obs",
+  addpred = TRUE,
+  header = c("Studie", "g [95%-KI]"),
+  xlab = "Hedges g (positiv = Vorteil für die Intervention)"
+)
+```
+
+## Heterogenität
+
+τ = `r round(sqrt(main_model$tau2), 2)`, I² = `r round(main_model$I2)` %.
+
+[Interpretation: Wie stark unterscheiden sich die Effekte, und was bedeutet das Prädiktionsintervall für die Praxis?]
+
+## Small-Study-Effekte
+
+```{r}
+#| label: fig-funnel
+#| fig-cap: "Funnel Plot."
+funnel(main_model, xlab = "Hedges g", ylab = "Standardfehler")
+```
+
+Egger-Test: t = `r round(models$egger_test$zval, 2)`, p = `r format.pval(models$egger_test$pval, digits = 2, eps = 0.001)`.
+
+## Sensitivitätsanalysen
+
+```{r}
+#| label: tbl-overview
+#| tbl-cap: "Hauptanalyse und Sensitivitätsanalysen."
+knitr::kable(
+  results_overview,
+  col.names = c("Analyse", "k", "g", "KI unten", "KI oben")
+)
+```
+
+[Interpretation: Welche Analysen stützen das Hauptergebnis, welche nicht?]
+
+## Multiverse
+
+```{r}
+#| label: fig-multiverse
+#| fig-cap: "Specification Curve: alle Spezifikationen, sortiert nach Effektgröße, mit 95%-Konfidenzintervall."
+sorted_results <- multiverse_results[order(multiverse_results$g), ]
+sorted_results <- sorted_results[!is.na(sorted_results$g), ]
+rank_position <- seq_len(nrow(sorted_results))
+
+plot(
+  rank_position, sorted_results$g,
+  pch = 19,
+  ylim = range(c(sorted_results$ci_lower, sorted_results$ci_upper)),
+  xlab = "Spezifikationen, sortiert nach Effektgröße",
+  ylab = "Hedges g"
+)
+segments(rank_position, sorted_results$ci_lower, rank_position, sorted_results$ci_upper)
+abline(h = 0, lty = 2)
+```
+
+Über `r nrow(sorted_results)` Spezifikationen reicht der Effekt von `r round(min(sorted_results$g), 2)` bis `r round(max(sorted_results$g), 2)`.
+
+## Vertrauenswürdigkeit der Evidenz
+
+| GRADE-Domäne | Einschätzung | Begründung |
+|:--|:--|:--|
+| Risk of Bias | [ ] | [ ] |
+| Inkonsistenz | [ ] | [ ] |
+| Indirektheit | [ ] | [ ] |
+| Unpräzision | [ ] | [ ] |
+| Publikationsbias | [ ] | [ ] |
+
+## Abweichungen vom Protokoll
+
+[Was war geplant, was wurde stattdessen gemacht, und warum?]
+
+## Schlussfolgerung
+
+[Drei bis fünf Sätze: Was zeigt die Meta-Analyse, wie sicher ist das, und was folgt daraus?]

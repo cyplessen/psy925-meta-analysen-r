@@ -1,0 +1,6 @@
+output/
+data/clean/
+*.html
+*_files/
+.Rproj.user/
+.Rhistory
