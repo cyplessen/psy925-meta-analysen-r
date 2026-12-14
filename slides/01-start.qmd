@@ -1,0 +1,261 @@
+---
+title: "Start und R-Einstieg."
+subtitle: "Meta-Analysen in R · PSY.925 · Block 1 · 2. März 2027, Graz"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysen in R · Block 1 · Start und R-Einstieg"
+---
+
+```{r}
+source("_common.R")
+```
+
+## 480 Studien zur selben Frage. Was ist die Antwort? {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.6
+study_effects <- depression[!duplicated(depression$study), ]
+set_slide_par()
+set.seed(1)
+plot(
+  study_effects$g, jitter(rep(0, nrow(study_effects)), amount = 0.35),
+  pch = 19, col = adjustcolor(accent_colour, 0.35), cex = 0.9,
+  yaxt = "n", ylab = "", ylim = c(-0.6, 0.6),
+  xlab = "Hedges g (positiv = weniger Depression in der Therapiegruppe)"
+)
+abline(v = 0, lty = 2, col = "grey40")
+text(0, 0.56, "kein Effekt", pos = 4, col = "grey40", cex = 0.8)
+```
+
+::: {.source}
+Abbildung 1 · Ein Punkt pro Studie: Psychotherapie vs. Kontrolle bei Depression · Daten: Metapsy (doi.org/10.5281/zenodo.7254845)
+:::
+
+::: {.notes}
+Das ist der Einstieg. Jeder Punkt ist eine randomisierte Studie zu Psychotherapie bei Depression, 480 insgesamt. Die Effekte reichen von leicht negativ bis über 5. Fragen Sie in die Runde: Wenn eine Patientin Sie fragt, wie gut Psychotherapie wirkt, was antworten Sie mit diesem Bild? Genau diese Frage beantwortet eine Meta-Analyse, und am Ende des Semesters können Sie sie für Ihre eigene Fragestellung beantworten.
+:::
+
+## Heute
+
+1. **Der Kurs:** Ziel, zwei Wege, Ablauf
+2. **Was ist eine Meta-Analyse?**
+3. **R-Einstieg** im Kursbuch
+4. **Ihre Frage:** PICOS
+
+::: {.muted}
+Kursbuch: cyplessen.github.io/psy925-meta-analysen-r
+:::
+
+::: {.notes}
+Vier Teile. Der Input ist kurz, die meiste Zeit arbeiten Sie selbst: erst im Kursbuch mit R, dann an Ihrer eigenen Fragestellung.
+:::
+
+## Am Ende haben Sie eine eigene, reproduzierbare Meta-Analyse.
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.tile .accent}
+**(a) Eigenes Projekt**
+
+Sie bringen Ihre Fragestellung mit.
+
+Ergebnis: Protokoll, Extraktionsschema, lauffähige Analyse-Pipeline.
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.tile}
+**(b) Publikationsprojekt**
+
+Im Team, mit der Metapsy-Datenbank.
+
+Ko-Autor:innenschaft bei entsprechendem Beitrag.
+:::
+:::
+::::
+
+::: {.notes}
+Zwei Wege durch den Kurs. Entscheiden Sie sich bis zum nächsten Block. Wer eine eigene Fragestellung für Masterarbeit oder Dissertation hat, nimmt Weg a. Wer keine hat oder publizieren möchte, kommt ins Team.
+:::
+
+## Sieben Blöcke, ein Weg
+
+| Block | Datum | Ort | Thema |
+|:--|:--|:--|:--|
+| **1** | **02.03.** | **Graz** | **Start und R-Einstieg** |
+| 2 | 16.03. | Graz | Protokoll, Suche, Screening |
+| 3 | 13.04. | Graz | Extraktion, Effektstärken, Risk of Bias |
+| 4 | 27.04. | Graz | Pooling und Heterogenität |
+| 5 | 11.05. | online | Moderatoren und Publikationsbias |
+| 6 | 08.06. | online | Netzwerk- und Multiverse-Meta-Analyse |
+| 7 | 22.06. | Graz | Präsentationen |
+
+::: {.notes}
+Jeder Block ist ein Schritt Ihrer Meta-Analyse. Zwischen den Blöcken arbeiten Sie am Projekt weiter; drei Arbeitspakete geben Sie ab: Protokoll, Extraktion, Analyse. Keine Klausur.
+:::
+
+## Jeder Block: kurzer Input, lange Arbeitsphase
+
+| Zeit | Teil |
+|:--|:--|
+| 13:00 | Projektrunde: was lief, was war schwierig? |
+| 13:20 | Input |
+| 13:50 | Live-Coding im Kursbuch |
+| 14:30 | Hands-on am eigenen Projekt |
+| 15:45 | Fragen und Arbeitspaket |
+
+::: {.notes}
+Die Projektrunde am Anfang ist wichtig: Jede und jeder berichtet in zwei Minuten. So lernen Sie aus den Problemen der anderen.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 2 von 4
+:::
+
+::: {.divider-title}
+Was ist eine Meta-Analyse?
+:::
+
+Aus vielen Studien wird eine Schätzung.
+
+## Eine Meta-Analyse fasst die Effekte vieler Studien gewichtet zusammen. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.8
+set_slide_par()
+par(mar = c(4.5, 1, 1, 1))
+example_studies <- pst_study[order(pst_study$vi)[c(1, 4, 9, 14, 20, 27)], ]
+example_model <- rma(yi, vi, data = example_studies, slab = study)
+forest(example_model, header = c("Studie", "g [95%-KI]"), xlab = "Hedges g", cex = 1.1,
+       mlab = "Gepoolter Effekt")
+```
+
+::: {.source}
+Abbildung 2 · Sechs Studien zur Problemlösetherapie als Beispiel · Daten: Metapsy
+:::
+
+::: {.notes}
+So sieht das Ergebnis aus: ein Forest Plot. Jede Zeile eine Studie mit ihrem Effekt und ihrer Unsicherheit, unten die Raute mit dem gepoolten Effekt. Große, präzise Studien bekommen mehr Gewicht. Was hinter jedem Element steckt, lernen Sie bis Block 5.
+:::
+
+## Das systematische Review liefert die Studien, die Meta-Analyse rechnet mit ihnen.
+
+| | Systematisches Review | Meta-Analyse |
+|:--|:--|:--|
+| Was | Literaturübersicht nach festen, transparenten Regeln | Statistische Zusammenfassung der Effektstärken |
+| Ergebnis | Vollständige, bewertete Studienliste | Gepoolter Effekt, Heterogenität, Moderatoren |
+
+::: {.notes}
+Die beiden gehören zusammen. Eine Meta-Analyse ohne systematische Suche rechnet mit einer verzerrten Auswahl. Deshalb beginnen wir in Block 2 mit Protokoll und Suche und rechnen erst ab Block 4.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 3 von 4
+:::
+
+::: {.divider-title}
+R-Einstieg
+:::
+
+Im Kursbuch, direkt im Browser.
+
+## Alles läuft im Browser. Für Ihr Projekt arbeiten Sie lokal.
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.tile .accent}
+**Kursbuch**
+
+Run Code klicken, verändern, ausprobieren.
+
+Keine Installation.
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.tile}
+**Ihr Rechner**
+
+R, RStudio oder Positron, Quarto.
+
+Projektvorlage aus Anhang B.
+:::
+:::
+::::
+
+::: {.label}
+Live-Coding
+:::
+Kursbuch, Block 1, Abschnitt 1.2 · 30 Minuten
+
+::: {.notes}
+Öffnen Sie jetzt das Kursbuch, Kapitel 1. Wir gehen den R-Einstieg gemeinsam durch: Objekte, Vektoren, Daten einlesen, Teilmengen. Wer R schon kennt, hilft der Nachbarin oder dem Nachbarn.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 4 von 4
+:::
+
+::: {.divider-title}
+Ihre Frage
+:::
+
+PICOS macht aus einem Thema eine prüfbare Frage.
+
+## Jedes PICOS-Element wird später zu einem Einschlusskriterium.
+
+| | Bedeutung | Im Beispiel |
+|:--|:--|:--|
+| **P**opulation | Wer? | Erwachsene mit Depression |
+| **I**ntervention | Was? | Problemlösetherapie |
+| **C**omparison | Womit verglichen? | Warteliste, Care as usual, andere Kontrolle |
+| **O**utcome | Was gemessen? | Depressive Symptomatik nach Behandlungsende |
+| **S**tudy design | Welche Studien? | Randomisierte kontrollierte Studien |
+
+::: {.notes}
+Das ist unser durchgehendes Beispiel für das ganze Semester: Problemlösetherapie bei Depression. 32 Studien, klein genug, um jeden Schritt zu sehen. Ihre eigene Frage formulieren Sie gleich im selben Schema.
+:::
+
+## Hands-on
+
+::: {.label}
+Übung · 60 Minuten · allein, dann zu zweit
+:::
+
+1. Projektvorlage herunterladen, öffnen, `protokoll.qmd` rendern
+2. Ihre Frage als PICOS-Tabelle eintragen
+3. Probesuche in PubMed: wie viele Treffer, gibt es schon ein Review?
+4. Peer-Feedback: Würden zwei Personen dieselbe Studie gleich einschließen?
+
+::: {.notes}
+Für Weg b: Sehen Sie sich auf metapsy.org die Datenbanken an und sammeln Sie im Team zwei, drei Fragen, die sich damit beantworten ließen.
+:::
+
+## Zurück zu den 480 Studien
+
+::: {.big}
+Die Antwort ist keine einzelne Zahl.
+:::
+
+Sie besteht aus einem gepoolten Effekt, seiner Unsicherheit, der Streuung zwischen den Studien und einer Einschätzung, wie sehr man dem Ganzen trauen kann.
+
+::: {.notes}
+Damit schließt sich der Kreis zum Einstieg. Am Ende des Semesters können Sie alle vier Teile dieser Antwort für Ihre eigene Frage liefern.
+:::
+
+## Bis zum 16.03.
+
+- Forschungsfrage festlegen, als PICOS im Protokoll
+- Probesuche dokumentieren
+- R lokal installieren (Kursbuch, Anhang A)
+
+**Nächster Block:** Wie findet man alle Studien zu einer Frage, und woher weiß man, dass man keine übersehen hat?

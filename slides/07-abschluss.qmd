@@ -1,0 +1,159 @@
+---
+title: "Präsentationen und nächste Schritte."
+subtitle: "Meta-Analysen in R · PSY.925 · Block 7 · 22. Juni 2027, Graz"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysen in R · Block 7 · Präsentationen und nächste Schritte"
+---
+
+## Am 2. März hatten Sie eine Frage.
+
+::: {.big}
+Heute zeigen Sie, wie weit Sie mit der Antwort sind.
+:::
+
+::: {.notes}
+Kurze Begrüßung, dann direkt in die Präsentationen. Erinnern Sie an die erste Folie des Semesters: 480 Punkte und die Frage, was die Antwort ist.
+:::
+
+## Heute
+
+1. **Kurzpräsentationen**, Teil 1 (13:10)
+2. **Kurzpräsentationen**, Teil 2 (14:30)
+3. **Berichten, teilen, publizieren** (15:15)
+4. **Nächste Schritte** und Abschluss (15:40)
+
+## Acht Minuten Vortrag, vier Minuten Feedback.
+
+| Folie | Inhalt |
+|:--|:--|
+| 1 | Die Frage als PICOS |
+| 2 | Der Weg zu den Studien: PRISMA-Zahlen |
+| 3 | Das Hauptergebnis: Forest Plot |
+| 4 | Wie robust? Heterogenität, Bias, Sensitivität |
+| 5 | Wie sehr trauen Sie dem Ergebnis? |
+| 6 | Learnings: Was war schwerer als gedacht? |
+
+::: {.notes}
+Die Reihenfolge der Präsentationen wurde in Block 6 festgelegt. Achten Sie auf die Zeit: nach acht Minuten ein Zeichen geben.
+:::
+
+## Feedback in drei Sätzen.
+
+::: {.tile .accent}
+**Klar war mir …**
+:::
+
+::: {.tile}
+**Nicht nachvollziehen konnte ich …**
+:::
+
+::: {.tile}
+**Als Nächstes würde ich …**
+:::
+
+::: {.notes}
+Zwei vorab zugeteilte Personen geben nach jeder Präsentation Rückmeldung in genau dieser Form. Das hält das Feedback kurz und konkret.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 1 und 2 von 4
+:::
+
+::: {.divider-title}
+Ihre Präsentationen
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 3 von 4
+:::
+
+::: {.divider-title}
+Berichten, teilen, publizieren
+:::
+
+Was Sie schon haben, und was noch fehlt.
+
+## Die meisten PRISMA-Punkte haben Sie im Kurs schon erarbeitet.
+
+| PRISMA 2020 | Im Kurs |
+|:--|:--|
+| Protokoll, Kriterien, Suche | Arbeitspaket 1 |
+| Auswahl, Flussdiagramm | Screening-Zahlen |
+| Extraktion, Risk of Bias | Arbeitspaket 2 |
+| Synthese, Heterogenität, Bias | Arbeitspaket 3 |
+| Abweichungen vom Protokoll | Im Bericht benennen |
+
+::: {.source}
+Page et al. (2021)
+:::
+
+::: {.notes}
+Die Checkliste hat 27 Punkte. Wer die drei Arbeitspakete hat, hat das Gerüst eines Manuskripts. Abweichungen vom Protokoll sind normal, sie müssen nur drinstehen.
+:::
+
+## Daten, Code und Bericht gehören zusammen veröffentlicht.
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.tile .accent}
+**Was**
+
+Extrahierte Daten mit Codebuch.
+
+Skripte und Quarto-Bericht.
+
+`session_info.txt`
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.tile}
+**Wo**
+
+Open Science Framework.
+
+GitHub mit Archiv bei Zenodo.
+:::
+:::
+::::
+
+::: {.notes}
+Der Test: Läuft run_all.R bei jemand anderem durch? Dann ist die Analyse reproduzierbar, und andere können Ihre Daten für Aktualisierungen nutzen.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 4 von 4
+:::
+
+::: {.divider-title}
+Nächste Schritte
+:::
+
+## Vom Kursprojekt zum Kapitel, Protokoll oder Manuskript.
+
+| Ziel | Nächster Schritt |
+|:--|:--|
+| Kapitel der Arbeit | Suche vervollständigen, zweite Person für Screening und Extraktion |
+| Registriertes Protokoll | Bei PROSPERO oder OSF einreichen, vor der Extraktion der Ergebnisse |
+| Manuskript | Zieljournal wählen, PRISMA-Checkliste, Daten und Code veröffentlichen |
+| Publikationsprojekt | Aufgaben und Zeitplan im Team festlegen |
+
+## Abschlussreflexion bis 06.07.
+
+Ein bis zwei Seiten:
+
+1. Was können Sie jetzt, das Sie vorher nicht konnten?
+2. Welche Entscheidung war am schwierigsten?
+3. Wo ist die größte Schwäche Ihrer Meta-Analyse?
+4. Ihre nächsten drei Schritte
+
+::: {.notes}
+Zum Abschluss: Dank an alle, kurze Feedbackrunde zum Kurs. Was soll bleiben, was soll sich ändern?
+:::

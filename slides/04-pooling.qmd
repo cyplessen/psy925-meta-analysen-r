@@ -1,0 +1,232 @@
+---
+title: "Pooling und Heterogenität."
+subtitle: "Meta-Analysen in R · PSY.925 · Block 4 · 27. April 2027, Graz"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysen in R · Block 4 · Pooling und Heterogenität"
+---
+
+```{r}
+source("_common.R")
+weights <- 1 / pst_study$vi
+simple_mean <- mean(pst_study$yi)
+weighted_mean <- sum(weights * pst_study$yi) / sum(weights)
+prediction <- predict(random_model)
+```
+
+## Dieselben 32 Studien, zwei Mittelwerte. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.4
+set_slide_par()
+plot(pst_study$yi, sqrt(pst_study$vi), pch = 19, col = adjustcolor(accent_colour, 0.6),
+     cex = 0.6 + 2.5 * sqrt(weights / max(weights)),
+     ylim = rev(range(sqrt(pst_study$vi))),
+     xlab = "Hedges g", ylab = "Standardfehler (oben = präzise)")
+add_horizontal_grid()
+abline(v = simple_mean, lwd = 2, col = "grey40")
+abline(v = weighted_mean, lwd = 2, col = "#b3541e")
+label_height <- max(sqrt(pst_study$vi)) - 0.03
+text(simple_mean, label_height, sprintf("einfach: %.2f", simple_mean), pos = 4, col = "grey40")
+text(weighted_mean, label_height, sprintf("gewichtet: %.2f", weighted_mean), pos = 2, col = "#b3541e")
+```
+
+Welcher stimmt?
+
+::: {.source}
+Abbildung 1 · Problemlösetherapie bei Depression, Punktgröße = Gewicht · Daten: Metapsy
+:::
+
+::: {.notes}
+Jeder Punkt eine Studie, große Punkte sind präzise Studien. Der einfache Mittelwert behandelt alle gleich, der gewichtete gibt den präzisen mehr Gewicht. Die Differenz ist groß. Fragen Sie: Warum? Man sieht es: Die kleinen Studien unten haben die großen Effekte. Die Antwort auf "welcher stimmt" ist: keiner von beiden ganz, und das ist das Thema heute.
+:::
+
+## Heute
+
+1. **Gewichten:** präzise Studien zählen mehr
+2. **Zwei Modelle:** Fixed-Effect und Random-Effects
+3. **Der Forest Plot**
+4. **Heterogenität:** τ, I², Prädiktionsintervall
+
+## {.divider}
+
+::: {.label}
+Teil 1 und 2 von 4
+:::
+
+::: {.divider-title}
+Gewichten und Modell wählen
+:::
+
+Was schätzen wir eigentlich: einen Effekt oder den Mittelwert vieler?
+
+## Das Modell entscheidet, was der gepoolte Effekt bedeutet.
+
+| | Fixed-Effect | Random-Effects |
+|:--|:--|:--|
+| Annahme | Ein gemeinsamer wahrer Effekt | Jede Studie hat ihren eigenen wahren Effekt |
+| Streuung | Nur Zufall | Zufall plus echte Unterschiede (τ²) |
+| Gewicht | 1 / vᵢ | 1 / (vᵢ + τ²) |
+| Schätzt | den einen Effekt | den mittleren Effekt |
+
+Psychotherapiestudien unterscheiden sich in Patient:innen, Format und Kontrolle: **Random-Effects**.
+
+::: {.notes}
+Im Random-Effects-Modell kommt tau Quadrat zu jeder Varianz dazu. Dadurch werden die Gewichte ähnlicher, kleine Studien zählen relativ mehr. Deshalb liegt der Random-Effects-Schätzer zwischen dem einfachen und dem gewichteten Mittel.
+:::
+
+## Das Random-Effects-Modell liegt zwischen beiden Mittelwerten.
+
+::: {.big}
+g = `r sprintf("%.2f", coef(random_model))` [`r sprintf("%.2f", random_model$ci.lb)`, `r sprintf("%.2f", random_model$ci.ub)`]
+:::
+
+```r
+rma(yi, vi, data = pst_study, method = "REML", test = "knha")
+```
+
+Zwei Gabelungen in einer Zeile: der τ²-Schätzer (`method`) und die Hartung-Knapp-Korrektur (`test`).
+
+::: {.label}
+Live-Coding
+:::
+Kursbuch, Block 4: von Hand gewichten, dann `rma()` · 30 Minuten
+
+::: {.notes}
+Das ist die Antwort auf die Einstiegsfrage. Im Kursbuch rechnen wir erst das gewichtete Mittel von Hand, dann das Modell, und vergleichen drei Schätzer für tau Quadrat.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 3 von 4
+:::
+
+::: {.divider-title}
+Der Forest Plot
+:::
+
+Alle Studien in einer Abbildung.
+
+## Der Forest Plot zeigt jede Studie, ihr Gewicht und den gepoolten Effekt. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.9
+# Vereinfachter Forest Plot ohne Studiennamen: Auf der Folie zählt das
+# Gesamtbild. Den vollständigen Plot zeichnet forest() im Kursbuch.
+sorted_studies <- pst_study[order(pst_study$yi), ]
+study_position <- rev(seq_len(nrow(sorted_studies))) + 2
+study_lower <- sorted_studies$yi - 1.96 * sqrt(sorted_studies$vi)
+study_upper <- sorted_studies$yi + 1.96 * sqrt(sorted_studies$vi)
+study_weight <- 1 / (sorted_studies$vi + random_model$tau2)
+
+set_slide_par()
+par(mar = c(4.5, 9, 0.5, 1))
+plot(NULL, xlim = c(-1, 3.2), ylim = c(0, max(study_position) + 0.5), yaxt = "n", ylab = "",
+     xlab = "Hedges g (positiv = Vorteil für PST)")
+abline(v = 0, lty = 2, col = "grey40")
+segments(study_lower, study_position, study_upper, study_position, col = "grey55")
+points(sorted_studies$yi, study_position, pch = 15, col = "grey20",
+       cex = 0.5 + 1.2 * sqrt(study_weight / max(study_weight)))
+# Prädiktionsintervall als Linie, gepoolter Effekt als Raute darüber
+segments(prediction$pi.lb, 0.6, prediction$pi.ub, 0.6, col = "#b3541e", lwd = 2)
+polygon(c(random_model$ci.lb, coef(random_model), random_model$ci.ub, coef(random_model)),
+        c(0.6, 1.2, 0.6, 0), col = accent_colour, border = NA)
+axis(2, at = c(mean(study_position), 0.6), labels = c("32 Studien", "gepoolt"), tick = FALSE)
+text(prediction$pi.ub, 0.6, "Prädiktionsintervall", pos = 4, col = "#b3541e", cex = 0.8)
+```
+
+::: {.source}
+Abbildung 2 · 32 Studien zur Problemlösetherapie mit 95%-KI, Quadratgröße = Gewicht · Daten: Metapsy
+:::
+
+::: {.notes}
+Lesen Sie von unten: die Raute ist der gepoolte Effekt, ihre Breite das Konfidenzintervall, die orange Linie das Prädiktionsintervall. Darüber die Studien: Quadratgröße ist das Gewicht. Man sieht sofort, wie stark die Studien streuen.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 4 von 4
+:::
+
+::: {.divider-title}
+Heterogenität
+:::
+
+Wie unterschiedlich sind die wahren Effekte?
+
+## Das Konfidenzintervall beschreibt den Mittelwert, das Prädiktionsintervall die Praxis. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 3.6
+set_slide_par()
+par(mar = c(4.5, 12, 1, 1))
+plot(NULL, xlim = c(-0.6, 2.4), ylim = c(0.5, 2.5), yaxt = "n", ylab = "", xlab = "Hedges g")
+abline(v = 0, lty = 2, col = "grey40")
+segments(prediction$ci.lb, 2, prediction$ci.ub, 2, lwd = 8, col = accent_colour)
+segments(prediction$pi.lb, 1, prediction$pi.ub, 1, lwd = 8, col = "#b3541e")
+points(rep(coef(random_model), 2), c(2, 1), pch = 19, cex = 1.6)
+axis(2, at = c(2, 1), labels = c("Konfidenzintervall", "Prädiktionsintervall"), tick = FALSE)
+text(prediction$ci.ub, 2, sprintf("%.2f bis %.2f", prediction$ci.lb, prediction$ci.ub), pos = 4)
+text(prediction$pi.ub, 1, sprintf("%.2f bis %.2f", prediction$pi.lb, prediction$pi.ub), pos = 4)
+```
+
+τ = `r sprintf("%.2f", sqrt(random_model$tau2))` · I² = `r round(random_model$I2)` %
+
+::: {.source}
+Abbildung 3 · Problemlösetherapie bei Depression, Random-Effects-Modell · Daten: Metapsy
+:::
+
+::: {.notes}
+Der mittlere Effekt ist recht genau bekannt. Aber der wahre Effekt in einem neuen Setting kann irgendwo zwischen leicht negativ und sehr groß liegen. Für Praktikerinnen und Praktiker ist das untere Intervall oft die wichtigere Information. I Quadrat sagt nur, welcher Anteil der Streuung echt ist, nicht, wie groß sie ist; dafür ist tau da.
+:::
+
+## Abstimmung
+
+::: {.label}
+Abstimmung · 2 Minuten · allein, dann Plenum
+:::
+
+g = 0.50, 95%-KI [0.40, 0.60], I² = 85 %. Was stimmt?
+
+A. 85 % der Studien zeigen einen signifikanten Effekt.
+
+B. Die wahren Effekte unterscheiden sich vermutlich stark; wie stark, sagt I² allein nicht.
+
+C. Der Effekt ist unsicher, weil I² hoch ist.
+
+D. Eine neue Studie wird mit 95 % zwischen 0.40 und 0.60 liegen.
+
+::: {.notes}
+Richtig ist B. A: I Quadrat ist ein Varianzanteil, keine Zahl von Studien. C: Das Konfidenzintervall ist schmal, der Mittelwert also gut geschätzt. D: Das wäre das Prädiktionsintervall, und es wäre hier viel breiter. Die Auflösung steht auch im Kursbuch.
+:::
+
+## Hands-on
+
+::: {.label}
+Übung · 75 Minuten · allein, Peer-Feedback zu zweit
+:::
+
+1. Eigene Daten einlesen, Effektstärken berechnen, pro Studie zusammenfassen
+2. Random-Effects-Modell und Forest Plot im Bericht
+3. Ausreißer und Leave-one-out prüfen
+4. Peer-Feedback: Versteht jemand anderes Ihren Forest Plot ohne Erklärung?
+
+## Zurück zu den zwei Mittelwerten
+
+::: {.big}
+Die großen Studien zeigen kleinere Effekte.
+:::
+
+Warum, und was das für das Ergebnis heißt, ist das Thema des nächsten Blocks.
+
+## Bis zum 11.05. (online)
+
+- **Arbeitspaket 2: Extraktion** bis Montag, 10.05.
+- Hauptanalyse im Bericht: Modell, Forest Plot, Heterogenität, Ausreißer
+- Moderatoren aus dem Protokoll: Sind die Variablen dafür extrahiert?
+
+**Nächster Block:** Mit allen Studien ist g = 0.57. Nur mit den methodisch besten: 0.29. Was nun?

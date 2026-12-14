@@ -1,0 +1,219 @@
+---
+title: "Extraktion, Effektstärken und Risk of Bias."
+subtitle: "Meta-Analysen in R · PSY.925 · Block 3 · 13. April 2027, Graz"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysen in R · Block 3 · Extraktion, Effektstärken und Risk of Bias"
+---
+
+```{r}
+source("_common.R")
+```
+
+## Eine Studie, drei Fragebögen, drei Effektstärken. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4
+arean <- pst[pst$study == "Arean, 1993" & pst$condition_arm2 == "wl", ]
+arean <- arean[order(arean$g), ]
+set_slide_par()
+par(mar = c(4.5, 8, 1, 3))
+row_position <- seq_len(nrow(arean))
+plot(arean$g, row_position, pch = 19, cex = 2, col = accent_colour,
+     xlim = c(0, 3.4), ylim = c(0.5, nrow(arean) + 0.5), yaxt = "n", ylab = "", xlab = "Hedges g")
+segments(arean$g - 1.96 * arean$g_se, row_position, arean$g + 1.96 * arean$g_se, row_position,
+         col = accent_colour, lwd = 2)
+axis(2, at = row_position, labels = toupper(arean$instrument), tick = FALSE)
+text(arean$g, row_position, sprintf("%.2f", arean$g), pos = 3, offset = 0.9)
+```
+
+Welche Zahl geht in die Meta-Analyse?
+
+::: {.source}
+Abbildung 1 · Arean et al. (1993), Problemlösetherapie vs. Warteliste, mit 95%-Konfidenzintervall · Daten: Metapsy
+:::
+
+::: {.notes}
+Dieselben Patientinnen und Patienten, dieselbe Behandlung, drei Instrumente. Je nachdem, welches man nimmt, ist der Effekt 0.8 oder 2.4. Fragen Sie in die Runde, was man tun könnte. Antworten kommen in Teil 3: Auswahlregel, zusammenfassen oder alle behalten und im Modell berücksichtigen. Wichtig ist, dass es vorher im Protokoll steht.
+:::
+
+## Heute
+
+1. **Extraktion:** Schema, Codebuch, doppelt extrahieren
+2. **Effektstärken:** Hedges g und sein Standardfehler
+3. **Mehrere Effekte pro Studie**
+4. **Risk of Bias:** RoB 2
+
+## {.divider}
+
+::: {.label}
+Teil 1 von 4
+:::
+
+::: {.divider-title}
+Extraktion
+:::
+
+Aus Artikeln wird eine Tabelle.
+
+## Das Codebuch beschreibt jede Spalte so, dass zwei Personen gleich kodieren.
+
+| Gruppe | Beispiele | Wofür |
+|:--|:--|:--|
+| Identifikation | Studie, Vergleich, Outcome | Zeilen eindeutig zuordnen |
+| Studienmerkmale | Format, Zielgruppe, Sitzungen | Moderatoren |
+| Effektdaten | Mittelwert, SD, n pro Gruppe | Effektstärke |
+| Outcome | Instrument, Selbst- oder Fremdbericht | Auswahl |
+| Risk of Bias | Urteil pro Domäne | Sensitivitätsanalysen |
+
+Zwei Personen extrahieren unabhängig. R findet die Abweichungen.
+
+::: {.notes}
+Wir nutzen das Metapsy-Format: eine Zeile pro Vergleich und Outcome. Die Vorlage extraktion.csv ist so aufgebaut. Im Kursbuch gleichen wir zwei Extraktionen in R ab.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 2 von 4
+:::
+
+::: {.divider-title}
+Effektstärken
+:::
+
+Ein gemeinsames Maß für verschiedene Fragebögen.
+
+## Hedges g ist der Gruppenunterschied in Standardabweichungen.
+
+::: {.tile}
+**g = J × (M₁ − M₂) / SD~gepoolt~**
+:::
+
+| | Therapie | Kontrolle |
+|:--|:--|:--|
+| BDI nach Behandlung, M (SD) | 15.7 (6.9) | 21.2 (6.0) |
+| n | 19 | 20 |
+
+5.5 Punkte Unterschied bei einer SD von etwa 6.5 ergeben **g = 0.83**.
+
+::: {.source}
+Arean et al. (1993) · J ist die Korrektur für kleine Stichproben · Daten: Metapsy
+:::
+
+::: {.notes}
+Rechnen Sie es im Kopf mit: 21.2 minus 15.7 sind 5.5. Geteilt durch die gepoolte SD von rund 6.5 ergibt 0.85, mit der Korrektur 0.83. Achtung Vorzeichen: Beim BDI sind niedrige Werte gut, wir drehen um, damit positiv immer Vorteil für die Therapie heißt.
+:::
+
+## Kleine Studien schätzen ungenau: der Standardfehler. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.3
+group_sizes <- c(10, 20, 40, 80, 160, 320)
+standard_errors <- sapply(group_sizes, function(n) {
+  compute_hedges_g(15, 7, n, 20, 7, n)$g_se
+})
+set_slide_par()
+plot(group_sizes, standard_errors, type = "b", pch = 19, cex = 1.6, lwd = 2, col = accent_colour,
+     log = "x", xaxt = "n", ylim = c(0, 0.58),
+     xlab = "Personen pro Gruppe", ylab = "Standardfehler von g")
+add_horizontal_grid()
+axis(1, at = group_sizes)
+text(group_sizes, standard_errors, sprintf("%.2f", standard_errors), pos = 3, offset = 0.8)
+```
+
+::: {.source}
+Abbildung 2 · Standardfehler von g bei gleichem Gruppenunterschied (g ≈ 0.7) · Eigene Darstellung
+:::
+
+::: {.label}
+Live-Coding
+:::
+Kursbuch, Block 3: g von Hand und mit `escalc()` · 25 Minuten
+
+::: {.notes}
+Der Standardfehler bestimmt in Block 4 das Gewicht jeder Studie. Viermal so viele Personen halbieren ihn. Im Kursbuch berechnen wir g erst mit unserer eigenen Funktion, dann mit escalc, und prüfen an simulierten Daten, dass beides stimmt.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 3 von 4
+:::
+
+::: {.divider-title}
+Mehrere Effekte pro Studie
+:::
+
+Dieselben Personen dürfen nicht mehrfach zählen.
+
+## Drei Wege, im Protokoll festgelegt.
+
+| Strategie | Vorgehen | Preis |
+|:--|:--|:--|
+| Auswahlregel | Ein Effekt pro Studie nach fester Priorität | Verliert Information |
+| Zusammenfassen | Effekte einer Studie zu einem mitteln | Braucht Annahme zur Korrelation |
+| Drei-Ebenen-Modell | Alle behalten, Abhängigkeit modellieren | Komplexer (Block 5) |
+
+Im Beispiel haben 14 von 32 Studien mehr als eine Effektstärke.
+
+::: {.notes}
+Die Antwort auf die Einstiegsfrage. Keine der drei ist immer richtig. Entscheidend ist, dass die Wahl vor den Ergebnissen fällt.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 4 von 4
+:::
+
+::: {.divider-title}
+Risk of Bias
+:::
+
+Präzise heißt nicht unverzerrt.
+
+## RoB 2: fünf Domänen, das Gesamturteil folgt der schwächsten.
+
+| Domäne | Frage |
+|:--|:--|
+| 1 Randomisierung | Zufällig und verdeckt zugeteilt? |
+| 2 Abweichungen | Hat das Wissen um die Zuteilung die Behandlung verändert? |
+| 3 Fehlende Daten | Fehlen Daten, und hängt das mit dem Outcome zusammen? |
+| 4 Messung | Wussten die Messenden von der Zuteilung? |
+| 5 Berichtetes Ergebnis | Stimmt der Bericht mit dem registrierten Plan? |
+
+::: {.source}
+Sterne et al. (2019) · Ausführlich: VO Methoden der Psychotherapieforschung, Sitzung 9
+:::
+
+::: {.notes}
+Jede Domäne hat Signalfragen, deren Antworten nach einem Algorithmus zum Urteil führen: low, some concerns, high. Wir kalibrieren gleich gemeinsam an einer Studie.
+:::
+
+## Hands-on
+
+::: {.label}
+Übung · 75 Minuten · zu zweit
+:::
+
+1. **RoB 2 kalibrieren:** dieselbe Studie unabhängig bewerten, Domäne für Domäne vergleichen (25 Minuten)
+2. **Extraktionsschema** und Codebuch an Ihre Frage anpassen (25 Minuten)
+3. **Pilot:** zwei Studien doppelt extrahieren, in R abgleichen, g berechnen (25 Minuten)
+
+## Zurück zu den drei Effektstärken
+
+::: {.big}
+Welche Zahl zählt, entscheidet das Protokoll.
+:::
+
+Nicht das Ergebnis.
+
+## Bis zum 27.04.
+
+- Volltext-Screening abschließen, Ausschlussgründe notieren
+- Extraktion und RoB-2-Urteile, möglichst doppelt
+- **Arbeitspaket 2: Extraktion** bis Montag, 10.05.
+
+**Nächster Block:** Der einfache Mittelwert der Effekte ist 0.63, der gewichtete 0.44. Welcher stimmt?

@@ -1,0 +1,63 @@
+/*-- scss:defaults --*/
+// Ruhiges Design nach den Folien der VO Methoden der Psychotherapieforschung:
+// weißer Hintergrund, schwarzer Text, dünne Linien, eine Akzentfarbe.
+$body-bg: #ffffff;
+$body-color: #000000;
+$link-color: #1a7f6e;
+$font-family-sans-serif: "Helvetica Neue", Arial, sans-serif;
+$presentation-font-size-root: 30px;
+$presentation-heading-font-weight: 700;
+$presentation-heading-color: #000000;
+$presentation-h2-font-size: 1.35em;
+$accent: #6bdcc5;
+
+/*-- scss:rules --*/
+// Laufende Kopfzeile: Kurs, Block und Thema auf jeder Folie.
+.reveal .footer {
+  position: fixed;
+  top: 14px;
+  bottom: auto !important;
+  height: auto;
+  left: 4%;
+  width: 92%;
+  text-align: left !important;
+  font-size: 0.5em;
+  color: #000;
+  border-bottom: 1.5px solid #000;
+  padding-bottom: 6px;
+}
+.reveal .footer p { margin: 0; text-align: left; }
+.reveal .slides section { padding-top: 46px; }
+.reveal .slide-number { font-size: 0.45em; color: #666; background: none; }
+
+// Kleines Etikett über dem Titel für besondere Folientypen.
+.reveal .label {
+  display: table;
+  background: $accent;
+  font-size: 0.5em;
+  font-weight: 700;
+  padding: 2px 12px;
+  margin-bottom: 8px;
+}
+
+// Trennfolie vor jedem Abschnitt.
+.reveal .divider .label { margin-top: 16%; }
+.reveal .divider .divider-title { font-size: 2.4em; font-weight: 700; line-height: 1.15; margin-bottom: 0.3em; }
+.reveal .divider > p { color: #666; }
+
+// Titelfolie: alles linksbündig.
+.reveal #title-slide { text-align: left; padding-top: 14%; }
+.reveal #title-slide h1 { font-size: 2.4em; text-align: left; }
+.reveal #title-slide .subtitle, .reveal #title-slide .date { text-align: left; color: #666; }
+.reveal #title-slide .quarto-title-authors { justify-content: flex-start; }
+.reveal #title-slide .quarto-title-author { text-align: left; padding-left: 0; }
+.reveal #title-slide .quarto-title-author-name { text-align: left; }
+
+.reveal .big { font-size: 2.6em; font-weight: 700; line-height: 1.1; }
+.reveal .muted { color: #666; }
+.reveal .source { font-size: 0.55em; color: #666; position: absolute; bottom: 14px; left: 0; }
+.reveal table { font-size: 0.75em; }
+.reveal table th { border-bottom: 1.5px solid #000; }
+.reveal table td { border-bottom: 0.5px solid #999; }
+.reveal .tile { background: #f4f4f4; padding: 16px 22px; }
+.reveal .tile.accent { background: $accent; }

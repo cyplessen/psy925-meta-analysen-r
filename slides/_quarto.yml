@@ -1,0 +1,27 @@
+project:
+  type: default
+  output-dir: _slides
+
+lang: de
+
+format:
+  revealjs:
+    theme: [default, slides.scss]
+    width: 1280
+    height: 720
+    margin: 0.08
+    slide-number: c/t
+    transition: none
+    center: false
+    controls: false
+    progress: true
+    hash: true
+    menu: false
+    embed-resources: false
+    fig-align: center
+    fig-dpi: 150
+
+execute:
+  echo: false
+  warning: false
+  message: false

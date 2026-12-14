@@ -1,0 +1,196 @@
+---
+title: "Moderatoren, Publikationsbias und Vertrauen in die Evidenz."
+subtitle: "Meta-Analysen in R · PSY.925 · Block 5 · 11. Mai 2027, online"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysen in R · Block 5 · Moderatoren und Publikationsbias"
+---
+
+```{r}
+source("_common.R")
+low_risk_model <- rma(yi, vi, data = pst_study, subset = rob == 4, method = "REML", test = "knha")
+pet_model <- rma(yi, vi, mods = ~ sqrt(vi), data = pst_study, test = "knha")
+peese_model <- rma(yi, vi, mods = ~ vi, data = pst_study, test = "knha")
+trimfill_model <- trimfill(rma(yi, vi, data = pst_study))
+selection_model <- selmodel(rma(yi, vi, data = pst_study, method = "ML"), type = "stepfun", steps = 0.025)
+```
+
+## Alle Studien oder nur die methodisch besten? {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 3.4
+set_slide_par()
+par(mar = c(4.5, 15, 1, 1))
+hook_estimates <- c(coef(random_model), coef(low_risk_model))
+hook_lower <- c(random_model$ci.lb, low_risk_model$ci.lb)
+hook_upper <- c(random_model$ci.ub, low_risk_model$ci.ub)
+plot(hook_estimates, 2:1, pch = 19, cex = 2, col = c("grey40", accent_colour),
+     xlim = c(-0.1, 1), ylim = c(0.5, 2.5), yaxt = "n", ylab = "", xlab = "Hedges g")
+abline(v = 0, lty = 2, col = "grey40")
+segments(hook_lower, 2:1, hook_upper, 2:1, lwd = 3, col = c("grey40", accent_colour))
+axis(2, at = 2:1, tick = FALSE,
+     labels = c(sprintf("alle Studien (k = %d)", random_model$k),
+                sprintf("geringes Verzerrungsrisiko (k = %d)", low_risk_model$k)))
+text(hook_estimates, 2:1, sprintf("%.2f", hook_estimates), pos = 3, offset = 0.9)
+```
+
+Derselbe Datensatz. Der Effekt halbiert sich.
+
+::: {.source}
+Abbildung 1 · Problemlösetherapie bei Depression, Random-Effects-Modell mit 95%-KI · Daten: Metapsy
+:::
+
+::: {.notes}
+Das ist der Einstieg. Nur 10 der 32 Studien erfüllen alle vier Qualitätskriterien, und ihr Effekt ist etwa halb so groß. Fragen Sie in den Chat: Welche Zahl würden Sie berichten? Heute geht es darum, woher solche Unterschiede kommen und wie man ehrlich damit umgeht.
+:::
+
+## Heute
+
+1. **Moderatoren:** Subgruppen und Meta-Regression
+2. **Mehrere Effekte pro Studie:** Drei-Ebenen-Modell
+3. **Small-Study-Effekte** und Publikationsbias
+4. **GRADE:** Wie sehr trauen wir dem Ergebnis?
+
+::: {.muted}
+Online-Block: Live-Coding im Kursbuch, Hands-on in Breakout-Räumen.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 1 und 2 von 4
+:::
+
+::: {.divider-title}
+Unterschiede erklären
+:::
+
+Subgruppen, Meta-Regression, Drei-Ebenen-Modell.
+
+## Subgruppenanalysen brauchen vier Regeln.
+
+1. **Vorher festlegen**, im Protokoll
+2. **Genug Studien** pro Gruppe, etwa fünf oder mehr
+3. **Den Unterschied testen**, nicht nur die Gruppen einzeln
+4. **Nicht kausal deuten:** Studien unterscheiden sich in vielem zugleich
+
+::: {.label}
+Live-Coding
+:::
+Kursbuch, Block 5: Kontrollbedingung als Moderator, Publikationsjahr, Drei-Ebenen-Modell · 25 Minuten
+
+::: {.notes}
+Im Beispiel unterscheiden sich die Effekte nach Kontrollbedingung nicht signifikant, aber mit 8 bis 13 Studien pro Gruppe ist die Teststärke gering. Das Drei-Ebenen-Modell ist die Alternative zum Zusammenfassen aus Block 4: alle 53 Effekte bleiben erhalten.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 3 von 4
+:::
+
+::: {.divider-title}
+Small-Study-Effekte
+:::
+
+Fehlen Studien?
+
+## Im Funnel Plot fehlen links unten die kleinen Studien ohne Effekt. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.8
+set_slide_par()
+funnel(random_model, xlab = "Hedges g", ylab = "Standardfehler", col = accent_colour, back = "grey96",
+       ylim = c(0, 0.65), steps = 6, digits = c(1, 2))
+```
+
+::: {.source}
+Abbildung 2 · Funnel Plot, 32 Studien zur Problemlösetherapie · Daten: Metapsy
+:::
+
+::: {.notes}
+Ohne Verzerrung wäre der Trichter symmetrisch. Hier liegen die kleinen Studien fast alle rechts. Publikationsbias ist eine mögliche Ursache, aber nicht die einzige: Kleine Studien haben oft auch andere Populationen und schwächere Methodik. Deshalb sprechen wir vorsichtiger von Small-Study-Effekten.
+:::
+
+## Vier Korrekturverfahren, vier verschiedene Antworten. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.3
+bias_estimates <- c(
+  "unkorrigiert" = coef(random_model)[[1]],
+  "Selektionsmodell" = as.numeric(selection_model$beta[1]),
+  "Trim-and-Fill" = coef(trimfill_model)[[1]],
+  "PEESE" = coef(peese_model)[[1]],
+  "PET" = coef(pet_model)[[1]]
+)
+set_slide_par()
+par(mar = c(4.5, 10, 1, 1))
+row_position <- rev(seq_along(bias_estimates))
+plot(bias_estimates, row_position, pch = 19, cex = 2,
+     col = c("grey40", rep(accent_colour, 4)),
+     xlim = c(-0.2, 0.8), ylim = c(0.7, 5.6), yaxt = "n", ylab = "", xlab = "Hedges g")
+abline(v = 0, lty = 2, col = "grey40")
+axis(2, at = row_position, labels = names(bias_estimates), tick = FALSE)
+text(bias_estimates, row_position, sprintf("%.2f", bias_estimates), pos = 3, offset = 0.8)
+```
+
+::: {.source}
+Abbildung 3 · Punktschätzungen für Problemlösetherapie bei Depression · Daten: Metapsy
+:::
+
+::: {.notes}
+Jedes Verfahren macht andere Annahmen darüber, warum kleine Studien größere Effekte zeigen. Deshalb unterscheiden sich die Antworten so stark. Das ist kein Fehler, sondern die ehrliche Unsicherheit. Berichten Sie mehrere Verfahren und deuten Sie den unkorrigierten Effekt vorsichtig. Details zu jedem Verfahren stehen in den Folien der Vorlesung, Sitzung 8.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 4 von 4
+:::
+
+::: {.divider-title}
+GRADE
+:::
+
+Vom Effekt zum Vertrauen in den Effekt.
+
+## Im Beispiel wird dreimal abgewertet: sehr niedrige Vertrauenswürdigkeit.
+
+| Domäne | Problemlösetherapie bei Depression | |
+|:--|:--|:--|
+| Risk of Bias | 10 von 32 Studien erfüllen alle Kriterien, mit kleinerem Effekt | abwerten |
+| Inkonsistenz | Prädiktionsintervall schließt null ein | abwerten |
+| Indirektheit | Population und Outcome passen | |
+| Unpräzision | Konfidenzintervall liegt klar über null | |
+| Publikationsbias | Deutliche Asymmetrie | abwerten |
+
+::: {.notes}
+Sehr niedrig heißt nicht, dass die Therapie nicht wirkt. Es heißt, dass der wahre Effekt deutlich anders sein kann als 0.57. Das ist die Antwort auf die Einstiegsfrage: Man berichtet beide Zahlen und sagt, wie sehr man dem Ganzen traut.
+:::
+
+## Hands-on in Breakout-Räumen
+
+::: {.label}
+Übung · 75 Minuten · zu zweit
+:::
+
+1. **Eigene Pipeline** (45 Minuten): Moderatoren aus dem Protokoll, Funnel Plot, zwei Verfahren für Small-Study-Effekte, Sensitivitätsanalyse nach Risk of Bias
+2. **Peer-Review** (30 Minuten): Bericht der Partnerin oder des Partners lesen. Ist jede Analyse im Protokoll angekündigt? GRADE-Tabelle gemeinsam ausfüllen.
+
+## Zurück zur Einstiegsfrage
+
+::: {.big}
+Man berichtet beide Zahlen.
+:::
+
+Und sagt dazu, wie sehr man dem Ergebnis traut.
+
+## Bis zum 08.06. (online, vier Wochen)
+
+- Analysen im Bericht vervollständigen
+- `run_all.R` läuft von den Rohdaten bis zum Bericht durch
+- Welche Entscheidung ist Ihnen am schwersten gefallen?
+
+**Nächster Block:** Was passiert, wenn man nicht eine, sondern alle vertretbaren Analysen rechnet?

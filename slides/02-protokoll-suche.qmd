@@ -1,0 +1,222 @@
+---
+title: "Protokoll, Suche und Screening."
+subtitle: "Meta-Analysen in R · PSY.925 · Block 2 · 16. März 2027, Graz"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysen in R · Block 2 · Protokoll, Suche und Screening"
+---
+
+```{r}
+source("_common.R")
+```
+
+## Zwei Personen screenen dieselben 20 Abstracts.
+
+::: {.big}
+85 % Übereinstimmung.
+:::
+
+Reicht das?
+
+::: {.notes}
+Lassen Sie abstimmen: Wer findet 85 Prozent gut genug? Die Auflösung kommt in Teil 3. Der Punkt: Eine Zahl, die gut klingt, kann täuschen, wenn die meisten Abstracts ohnehin ausgeschlossen werden.
+:::
+
+## Heute
+
+1. **Das Protokoll:** vorher festlegen, was man tun wird
+2. **Die Suche:** ein Block pro PICOS-Element
+3. **Das Screening:** zu zweit, mit Kalibrierung
+4. **PRISMA:** den Weg dokumentieren
+
+## {.divider}
+
+::: {.label}
+Teil 1 von 4
+:::
+
+::: {.divider-title}
+Das Protokoll
+:::
+
+Entscheidungen treffen, bevor man die Ergebnisse kennt.
+
+## Das Protokoll wird registriert, bevor die Suche beginnt.
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.tile .accent}
+**Warum?**
+
+Jede Meta-Analyse hat viele Stellen, an denen man sich anders entscheiden könnte. Wer erst nach den Daten entscheidet, schiebt das Ergebnis, auch ohne Absicht.
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.tile}
+**Wo?**
+
+PROSPERO für gesundheitsbezogene Reviews.
+
+OSF Registries für alle Fragestellungen.
+:::
+:::
+::::
+
+::: {.notes}
+Das Protokoll ist Ihr Arbeitspaket 1. Die Vorlage protokoll.qmd folgt der Checkliste PRISMA-P. Abweichungen sind später erlaubt, aber sie werden benannt und begründet.
+:::
+
+## Aus PICOS werden Kriterien, die zwei Personen gleich anwenden.
+
+| Element | Einschluss | Ausschluss |
+|:--|:--|:--|
+| Population | Erwachsene mit Depression | Bipolare Störung, Psychose |
+| Intervention | Problemlösetherapie, jedes Format | Kombination mit Medikation in einem Arm |
+| Comparison | Warteliste, Care as usual, andere Kontrolle | Aktive Psychotherapie |
+| Outcome | Depressive Symptomatik, validiertes Instrument | Nur Follow-up |
+| Study design | RCT | Nicht randomisiert |
+
+::: {.notes}
+Der Test für jedes Kriterium: Würden zwei Personen unabhängig dieselbe Studie gleich beurteilen? Wenn nicht, ist das Kriterium zu vage.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 2 von 4
+:::
+
+::: {.divider-title}
+Die Suche
+:::
+
+Alles finden, was die Kriterien erfüllt.
+
+## Synonyme mit OR, Elemente mit AND.
+
+::: {.tile}
+(depress\* OR dysthymi\* OR "mood disorder\*")
+
+**AND** ("problem solving" OR "problem-solving" OR PST)
+
+**AND** (random\* OR "controlled trial" OR RCT)
+:::
+
+Mindestens drei Datenbanken: PubMed, PsycINFO, CENTRAL. Für jede: Datum, Suchstring, Trefferzahl.
+
+::: {.label}
+Live-Coding
+:::
+Kursbuch, Block 2: Suchstring in R bauen · 15 Minuten
+
+::: {.notes}
+Meist reichen drei Blöcke: Population, Intervention, Design. Outcome und Vergleich schränken zu stark ein, weil Abstracts sie oft nicht nennen. Im Kursbuch bauen wir den String aus Begriffslisten in R, damit er dokumentiert und leicht zu ändern ist.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 3 von 4
+:::
+
+::: {.divider-title}
+Das Screening
+:::
+
+Zu zweit, unabhängig, erst nach einer Kalibrierung.
+
+## Bei 85 % roher Übereinstimmung liegt Cohens κ hier bei 0.66. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.2
+screener_a <- c(1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0)
+screener_b <- c(1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1)
+agreement <- screener_a == screener_b
+
+set_slide_par()
+par(mar = c(4.5, 9, 1, 1))
+plot(NULL, xlim = c(0.5, 20.5), ylim = c(0.5, 2.5), xaxt = "n", yaxt = "n",
+     xlab = "Abstract 1 bis 20", ylab = "")
+axis(2, at = c(2, 1), labels = c("Person A", "Person B"), tick = FALSE)
+point_colour <- ifelse(agreement, muted_colour, "#b3541e")
+points(1:20, rep(2, 20), pch = ifelse(screener_a == 1, 19, 1), cex = 2.4, col = point_colour, lwd = 2)
+points(1:20, rep(1, 20), pch = ifelse(screener_b == 1, 19, 1), cex = 2.4, col = point_colour, lwd = 2)
+text(which(!agreement), 1.5, "≠", col = "#b3541e", cex = 1.4)
+```
+
+::: {.source}
+Abbildung 1 · Gefüllt = einschließen, leer = ausschließen, orange = Abweichung · Eigene Darstellung, fiktive Daten
+:::
+
+::: {.notes}
+Die Auflösung zum Einstieg. Die beiden stimmen in 17 von 20 Fällen überein. Aber weil beide die meisten Abstracts ausschließen, wären sie schon zufällig oft einer Meinung. Kappa korrigiert dafür und liegt bei 0.66. Faustregel: ab 0.60 ausreichend, ab 0.80 sehr gut. Liegt Kappa darunter, sind meist die Kriterien unklar.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 4 von 4
+:::
+
+::: {.divider-title}
+PRISMA
+:::
+
+Jede Studie, die verloren geht, hat einen dokumentierten Grund.
+
+## Das Flussdiagramm zeigt, wo die Treffer geblieben sind. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.4
+prisma_counts <- c(2480, 1712, 96, 32)
+prisma_labels <- c("Treffer", "ohne Duplikate", "nach Titel/Abstract", "eingeschlossen")
+set_slide_par()
+par(mar = c(4.5, 10, 1, 4))
+plot(prisma_counts, 4:1, pch = 19, cex = 2, col = accent_colour, log = "x",
+     yaxt = "n", ylab = "", xlab = "Anzahl Studien (logarithmische Achse)", xlim = c(20, 4000))
+segments(20, 4:1, prisma_counts, 4:1, col = "grey80", lwd = 2)
+points(prisma_counts, 4:1, pch = 19, cex = 2, col = accent_colour)
+axis(2, at = 4:1, labels = prisma_labels, tick = FALSE)
+text(prisma_counts, 4:1, format(prisma_counts, big.mark = "."), pos = 4, offset = 1)
+```
+
+::: {.source}
+Abbildung 2 · Beispielzahlen für ein PRISMA-2020-Flussdiagramm · Eigene Darstellung, fiktive Daten
+:::
+
+::: {.notes}
+Führen Sie diese Zahlen von Anfang an mit. Für den Ausschluss im Volltext gehört der Grund dazu. Das fertige Diagramm machen Sie mit der PRISMA-Shiny-App.
+:::
+
+## Hands-on
+
+::: {.label}
+Übung · 75 Minuten · zu zweit
+:::
+
+1. Kriterien aus PICOS ableiten und ins Protokoll eintragen
+2. Suchstring bauen und in PubMed testen: Finden Sie die Studien, die Sie schon kennen?
+3. Kalibrierung: je 20 Abstracts tauschen, unabhängig screenen, κ berechnen
+
+::: {.notes}
+Weg b: gemeinsame Fragestellung festlegen, Protokoll schreiben, prüfen, welche Metapsy-Studien die Kriterien erfüllen.
+:::
+
+## Zurück zu den 85 %
+
+::: {.big}
+Übereinstimmung misst man, bevor man 2000 Abstracts screent.
+:::
+
+Die Kalibrierung zeigt, ob die Kriterien klar sind. Sind sie es nicht, werden sie geschärft und noch einmal geprüft.
+
+## Bis zum 13.04. (vier Wochen)
+
+- **Arbeitspaket 1: Protokoll** bis Montag, 12.04.
+- Suche in allen Datenbanken, Duplikate entfernen
+- Titel- und Abstract-Screening abschließen
+
+**Nächster Block:** Eine Studie berichtet drei Fragebögen. Welche Zahl geht in die Meta-Analyse?

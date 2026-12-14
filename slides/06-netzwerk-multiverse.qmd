@@ -1,0 +1,219 @@
+---
+title: "Netzwerk- und Multiverse-Meta-Analyse."
+subtitle: "Meta-Analysen in R · PSY.925 · Block 6 · 8. Juni 2027, online"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysen in R · Block 6 · Netzwerk- und Multiverse-Meta-Analyse"
+---
+
+```{r}
+source("_common.R")
+multiverse_results <- run_multiverse(pst_study, build_specification_grid())
+sorted_results <- multiverse_results[order(multiverse_results$g), ]
+rank_position <- seq_len(nrow(sorted_results))
+correction_colour <- ifelse(sorted_results$bias_correction == "keine", accent_colour, "#b3541e")
+
+#' Specification Curve zeichnen, wahlweise mit hervorgehobenen Spezifikationen
+#'
+#' @param highlight Logischer Vektor: Welche Spezifikationen farbig sind.
+#'   Die übrigen werden grau gezeichnet.
+plot_specification_curve <- function(highlight = rep(TRUE, nrow(sorted_results))) {
+  point_colour <- ifelse(highlight, correction_colour, "grey85")
+  set_slide_par()
+  plot(rank_position, sorted_results$g, pch = 19, col = point_colour,
+       ylim = range(c(sorted_results$ci_lower, sorted_results$ci_upper)),
+       xlab = "Spezifikationen, sortiert nach Effektgröße", ylab = "Hedges g")
+  add_horizontal_grid()
+  segments(rank_position, sorted_results$ci_lower, rank_position, sorted_results$ci_upper,
+           col = point_colour, lwd = 2)
+  points(rank_position, sorted_results$g, pch = 19, col = point_colour)
+  abline(h = 0, lty = 2, col = "grey40")
+}
+```
+
+## Dieselben 32 Studien, 36 vertretbare Analysen. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.5
+plot_specification_curve(highlight = rep(FALSE, nrow(sorted_results)))
+points(rank_position, sorted_results$g, pch = 19, col = "grey30")
+text(36, max(sorted_results$g), sprintf("%.2f", max(sorted_results$g)), pos = 3, offset = 0.9)
+text(1, min(sorted_results$g), sprintf("%.2f", min(sorted_results$g)), pos = 1, offset = 0.9)
+```
+
+Welche ist die richtige?
+
+::: {.source}
+Abbildung 1 · Problemlösetherapie bei Depression, jede Analyse mit 95%-KI · Daten: Metapsy
+:::
+
+::: {.notes}
+Jeder Punkt ist eine vollständige Meta-Analyse derselben Studien, nur mit anderen, jeweils vertretbaren Entscheidungen. Die Effekte reichen von leicht negativ bis 0.57. Fragen Sie in den Chat: Welche würden Sie in Ihr Abstract schreiben? Die Auflösung kommt im zweiten Teil.
+:::
+
+## Heute
+
+1. **Netzwerk-Meta-Analyse:** viele Behandlungen auf einmal vergleichen
+2. **Multiverse-Meta-Analyse:** alle vertretbaren Analysen rechnen
+
+## {.divider}
+
+::: {.label}
+Teil 1 von 2
+:::
+
+::: {.divider-title}
+Netzwerk-Meta-Analyse
+:::
+
+Vergleichen, was nie direkt verglichen wurde.
+
+## Ein indirekter Vergleich führt über einen gemeinsamen Vergleichspartner.
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.tile}
+**Direkt**
+
+KVT gegen PST in derselben Studie.
+
+Selten.
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.tile .accent}
+**Indirekt**
+
+(KVT gegen Warteliste) minus (PST gegen Warteliste).
+
+Die Unsicherheiten addieren sich.
+:::
+:::
+::::
+
+::: {.notes}
+Die Netzwerk-Meta-Analyse macht das für alle Behandlungen gleichzeitig und verbindet direkte und indirekte Evidenz. Im Kursbuch rechnen wir erst einen indirekten Vergleich von Hand, dann das ganze Netzwerk.
+:::
+
+## Drei Prüffragen an jedes Netzwerk.
+
+| | Frage | Wenn nicht |
+|:--|:--|:--|
+| **Transitivität** | Sind die Studien der verschiedenen Vergleiche ähnlich? | Der indirekte Vergleich ist verzerrt |
+| **Konsistenz** | Stimmen direkte und indirekte Evidenz überein? | Dem Netzwerk ist nicht zu trauen |
+| **Rangfolge** | Wie sicher ist die Reihenfolge? | Sie wirkt eindeutiger, als die Daten sind |
+
+::: {.label}
+Live-Coding
+:::
+Kursbuch, Block 6, Teil 1: Netzwerk bauen und rechnen · 25 Minuten
+
+::: {.source}
+Salanti (2012) · Ausführlich: VO Methoden der Psychotherapieforschung, Sitzung 10
+:::
+
+::: {.notes}
+Unser Kursnetzwerk hat keine direkten Vergleiche zwischen Therapien. Es zeigt das Prinzip, ersetzt aber keine echte Netzwerk-Meta-Analyse. Für Ihr Projekt nehmen Sie das Paket netmeta; der Code steht im Kursbuch.
+:::
+
+## {.divider}
+
+::: {.label}
+Teil 2 von 2
+:::
+
+::: {.divider-title}
+Multiverse-Meta-Analyse
+:::
+
+Nicht einen Pfad wählen, sondern alle zeigen.
+
+## Vier Entscheidungen ergeben 36 Analysen.
+
+| Faktor | Stufen | |
+|:--|:--|:--|
+| Risk of Bias | alle · mindestens 3 von 4 · alle 4 Kriterien | 3 |
+| Ausreißer | behalten · entfernen | 2 |
+| τ²-Schätzer | REML · DL · PM | 3 |
+| Bias-Korrektur | keine · PET-PEESE | 2 |
+
+3 × 2 × 3 × 2 = **36 Spezifikationen**
+
+::: {.notes}
+Das sind die Gabelungen, die wir in den Blöcken 3 bis 5 im Code markiert haben. Jede Stufe ist für sich vertretbar. Das Raster ist nichts anderes als alle Kombinationen.
+:::
+
+## Der τ²-Schätzer ändert fast nichts. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.6
+plot_specification_curve(highlight = rep(FALSE, nrow(sorted_results)))
+estimator_colour <- c(REML = accent_colour, DL = "#b3541e", PM = "#4c5c96")[sorted_results$tau_estimator]
+points(rank_position, sorted_results$g, pch = 19, col = estimator_colour)
+text(c(4, 4, 4), c(0.72, 0.62, 0.52), c("REML", "DL", "PM"),
+     col = c(accent_colour, "#b3541e", "#4c5c96"), pos = 4)
+```
+
+::: {.source}
+Abbildung 2 · Dieselbe Kurve, Farbe = τ²-Schätzer: Die drei Schätzer liegen jeweils direkt nebeneinander
+:::
+
+::: {.notes}
+Erster Schritt der Auflösung. Die Punkte kommen in Dreiergruppen: Die drei Schätzer liefern praktisch dasselbe. Über diese Entscheidung muss man hier nicht streiten.
+:::
+
+## Die Bias-Korrektur trägt das Ergebnis. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.6
+plot_specification_curve()
+text(29, -0.15, "ohne Korrektur", col = accent_colour)
+text(9, 0.62, "PET-PEESE", col = "#b3541e")
+```
+
+::: {.source}
+Abbildung 3 · Dieselbe Kurve, Farbe = Bias-Korrektur · Daten: Metapsy
+:::
+
+::: {.notes}
+Zweiter Schritt. Alle korrigierten Analysen liegen links und schließen die Null ein, alle unkorrigierten rechts. Innerhalb der unkorrigierten macht das Verzerrungsrisiko den Unterschied zwischen 0.28 und 0.57. Das ist das eigentliche Ergebnis: Wir wissen jetzt, woran die Antwort hängt.
+:::
+
+## Hands-on in Breakout-Räumen
+
+::: {.label}
+Übung · 75 Minuten · allein oder im Team
+:::
+
+**Multiverse:** Die drei bis fünf schwersten Entscheidungen Ihres Projekts als Faktoren aufschreiben, `R/multiverse.R` anpassen, Specification Curve zeichnen.
+
+**Netzwerk:** Bei mehr als zwei Behandlungen das Netzwerk zeichnen und lokal mit `netmeta` rechnen.
+
+**Alle, letzte 20 Minuten:** `run_all.R` in einer frischen R-Sitzung. Läuft alles durch?
+
+## Zurück zu den 36 Analysen
+
+::: {.big}
+Die richtige gibt es nicht.
+:::
+
+Es gibt eine Spannweite und die Entscheidungen, an denen sie hängt. Beides gehört in den Bericht.
+
+::: {.source}
+Voracek et al. (2019) · Plessen et al. (2023)
+:::
+
+::: {.notes}
+Wichtig als Grenze: Der Median über alle Spezifikationen ist kein besserer Schätzer. Nicht alle Spezifikationen sind gleich gut begründet. Das Multiversum zeigt Robustheit, nicht Wahrheit.
+:::
+
+## Bis zum 22.06. (Graz)
+
+- **Arbeitspaket 3: Analyse in R** bis Montag, 21.06.
+- Kurzpräsentation: 8 Minuten, sechs Folien (Aufbau im Kursbuch, Block 7)
+
+**Letzter Block:** Sie stellen vor, was Sie gebaut haben.
