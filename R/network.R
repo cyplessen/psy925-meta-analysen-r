@@ -76,7 +76,9 @@ compare_treatments <- function(network_model, treatment, comparator, reference) 
   if (treatment != reference) combination[treatment] <- 1
   if (comparator != reference) combination[comparator] <- -1
 
-  prediction <- predict(network_model, newmods = unname(combination), intercept = FALSE)
+  # Das Netzwerk-Modell hat keinen Achsenabschnitt, newmods deckt also alle
+  # Koeffizienten ab.
+  prediction <- predict(network_model, newmods = unname(combination))
   data.frame(
     comparison = paste(treatment, "vs.", comparator),
     estimate = prediction$pred,
