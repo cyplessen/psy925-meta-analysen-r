@@ -14,3 +14,17 @@ vorlagen/meta-analyse-vorlage/data/clean/
 vorlagen/meta-analyse-vorlage/*.html
 
 /.quarto/
+
+# Englische Ausgabe: beim Bauen erzeugte Kopien und Ausgaben (siehe build.sh)
+en/_book/
+en/.quarto/
+en/data/
+en/R/
+en/styles/
+en/_widgets/
+en/_extensions/
+en/vorlagen/
+en/*_files/
+slides-en/_slides/
+slides-en/.quarto/
+slides-en/*_files/

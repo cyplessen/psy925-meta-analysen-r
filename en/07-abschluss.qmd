@@ -1,0 +1,104 @@
+---
+title: "Presentations and next steps"
+---
+
+::: {.block-meta}
+**Block 7** · Tuesday, 22 June 2027, 13:00–16:00 · Graz · [Slides](slides/07-abschluss.html)
+:::
+
+In the last block you present your project, give each other feedback and plan how the course project turns into a chapter, a registered protocol or a manuscript.
+
+::: {.callout-note}
+## Learning objectives
+After this block you can
+
+- present the results of a meta-analysis clearly and honestly in a few minutes,
+- report a meta-analysis according to PRISMA 2020,
+- store data, code and report so that others can recompute the analysis,
+- name the next steps for your own project.
+:::
+
+## Schedule
+
+| Time | Part |
+|:--|:--|
+| 13:00–13:10 | Schedule and feedback rules |
+| 13:10–14:20 | Short presentations, part 1 |
+| 14:20–14:30 | Break |
+| 14:30–15:15 | Short presentations, part 2 |
+| 15:15–15:40 | Input: reporting, sharing, publishing |
+| 15:40–16:00 | Next steps, final reflection, feedback on the course |
+
+The exact number of presentations per part depends on the number of projects; the order is fixed in block 6.
+
+## The short presentation
+
+**8 minutes of talk, 4 minutes of questions and feedback.** Teams in the publication project present together. A proven structure with one slide per point:
+
+1. **The question** as PICOS, and why it matters.
+2. **The path to the studies:** PRISMA flow diagram with numbers.
+3. **The main result:** forest plot, pooled effect with confidence and prediction interval.
+4. **How robust?** Heterogeneity, small-study effects, risk of bias; if available moderators, network or multiverse.
+5. **How much do you trust the result?** An honest assessment, e.g. using GRADE.
+6. **Lessons learned:** What was harder than expected? What would you do differently next time?
+
+If your own project has not reached results yet, show where it stands (e.g. protocol and pilot extraction) and the analysis on example data. Point 6 counts for everyone.
+
+::: {.callout-tip}
+## Giving feedback
+Every presentation gets feedback from two people assigned in advance, one thing for each point:
+
+- **What was clear to me …**
+- **What I could not follow …**
+- **Next, I would …**
+:::
+
+## Reporting according to PRISMA 2020
+
+The [PRISMA 2020 checklist](https://www.prisma-statement.org/prisma-2020-checklist) has 27 items that a complete report contains. You have already worked out most of them during the course:
+
+| PRISMA section | Where in the course |
+|:--|:--|
+| Protocol and registration | Work package 1 (block 2) |
+| Eligibility criteria, information sources, search strategy | Protocol (block 2) |
+| Selection process, flow diagram | Screening numbers (block 2) |
+| Data collection, data items | Extraction sheet and codebook (block 3) |
+| Risk of bias in studies | RoB 2 judgements (block 3) |
+| Effect measures, synthesis methods | Analysis scripts (blocks 4 and 5) |
+| Reporting bias, certainty | Small-study effects, GRADE (block 5) |
+| Deviations from the protocol | Name and justify them in the report |
+
+Deviations from the protocol are normal. What matters is that they are in the report: what was planned, what was done instead, and why.
+
+## Sharing reproducibly
+
+A meta-analysis that others can recompute is worth more: errors get found, and the data can be reused for updates.
+
+- **Data:** the extracted data set with codebook as CSV.
+- **Code:** all scripts and the Quarto report; `run_all.R` recomputes everything.
+- **Environment:** the file `session_info.txt`, written by `run_all.R`, records the R and package versions.
+- **Place:** a project on the [Open Science Framework](https://osf.io) or a GitHub repository archived at [Zenodo](https://zenodo.org) (gives you a DOI).
+
+## Where to go from here
+
+| Goal | Next steps |
+|:--|:--|
+| Chapter of a master's thesis or dissertation | Update and complete the search, find a second person for screening and extraction, expand the report into the chapter |
+| Preregistered protocol | Finish the protocol according to PRISMA-P and register it with PROSPERO or OSF before extraction of results begins |
+| Manuscript | Choose a target journal, fill in the PRISMA checklist, publish data and code |
+| Publication project (track b) | Agree on tasks and timeline in the team; co-authorship depends on the contribution |
+
+## Final reflection
+
+The final reflection is the last part of the assessment: **one to two pages, due Tuesday, 6 July 2027.** Guiding questions:
+
+1. What can you do now that you could not do before the course?
+2. Which decision in your project was the hardest, and how did you make it?
+3. Where do you see the greatest weakness of your meta-analysis?
+4. What are your next three steps?
+
+## Further reading
+
+- Page, M. J., et al. (2021). The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. *BMJ, 372*, n71. <https://doi.org/10.1136/bmj.n71>
+- Harrer et al., [Chapter 16: Reporting & Reproducibility](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/reporting-reproducibility.html)
+- Shea, B. J., et al. (2017). AMSTAR 2: a critical appraisal tool for systematic reviews. *BMJ, 358*, j4008. <https://doi.org/10.1136/bmj.j4008>

@@ -1,0 +1,284 @@
+---
+title: "Pooling and heterogeneity"
+---
+
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+::: {.block-meta}
+**Block 4** · Tuesday, 27 April 2027, 13:00–16:00 · Graz · [Slides](slides/04-pooling.html)
+:::
+
+Today you run your first proper meta-analysis: you combine the effect sizes into one overall estimate, draw a forest plot and describe how much the studies differ.
+
+::: {.callout-note}
+## Learning objectives
+After this block you can
+
+- explain why precise studies get more weight, and compute the weighted mean by hand,
+- tell the fixed-effect and the random-effects model apart and justify your choice,
+- run a meta-analysis with `rma()` and read the output,
+- create and interpret a forest plot,
+- describe heterogeneity with τ, I² and the prediction interval,
+- check whether single studies dominate the result.
+:::
+
+```{webr}
+#| autorun: true
+#| edit: false
+#| caption: Setup (runs automatically)
+library(metafor)
+depression <- read.csv("data/depression_psyctr.csv")
+pst <- subset(depression, condition_arm1 == "pst")
+source("R/simulate_trials.R")
+source("R/effect_sizes.R")
+```
+
+## One effect per study
+
+In block 3 we saw that many studies provide several effect sizes. For today's analyses we combine them into one value per study. For this, `aggregate()` needs an assumption about how strongly the effects within a study correlate (`rho`).
+
+```{webr}
+pst_es <- escalc(yi = g, sei = g_se, data = pst)
+
+# Fork: rho = 0.6 is a common assumption for different questionnaires
+# answered by the same people. Alternatives: rho = 0.5 or 0.8, or a three-level
+# model (block 5). Fix it in the protocol and check it in a sensitivity analysis.
+pst_study <- aggregate(pst_es, cluster = study, rho = 0.6)
+
+nrow(pst_es)      # effect sizes
+nrow(pst_study)   # studies
+```
+
+## Weighting: precise studies count more
+
+The simple mean treats a study with 20 people like one with 2000. Better: each study is weighted by the **inverse of its variance** (inverse-variance weighting). The smaller the standard error, the larger the weight.
+
+```{webr}
+weights <- 1 / pst_study$vi
+
+simple_mean <- mean(pst_study$yi)
+weighted_mean <- sum(weights * pst_study$yi) / sum(weights)
+
+round(c(simple = simple_mean, weighted = weighted_mean), 3)
+
+# Which studies have the largest weight?
+weight_share <- round(100 * weights / sum(weights), 1)
+head(pst_study[order(-weight_share), "study"], 5)
+head(sort(weight_share, decreasing = TRUE), 5)
+```
+
+The weighted mean is clearly smaller than the simple one: the large, precise studies show smaller effects than the small ones. Keep that in mind; in block 5 we come back to it as the *small-study effect*.
+
+The weighted mean is exactly what the **fixed-effect model** computes:
+
+```{webr}
+fixed_model <- rma(yi, vi, data = pst_study, method = "EE")
+fixed_model
+```
+
+## Fixed-effect or random-effects?
+
+| | Fixed-effect model | Random-effects model |
+|:--|:--|:--|
+| Assumption | All studies estimate **the same** true effect | Each study has its **own** true effect; these vary around a mean |
+| Differences between studies | chance only (sampling error) | chance **plus** real differences (τ²) |
+| Weights | 1 / vᵢ | 1 / (vᵢ + τ²): small studies get relatively more weight |
+| What is estimated | the one common effect | the **mean** true effect |
+| Fits when | studies are nearly identical (e.g. replications) | studies differ in population, format, duration: almost always in psychotherapy research |
+
+Psychotherapy trials differ in patients, therapists, duration and control condition. So we expect real differences and fit a random-effects model.
+
+```{webr}
+# Forks:
+# - method: estimator for tau². REML is a good default;
+#   alternatives are "DL" (DerSimonian-Laird, older) or "PM" (Paule-Mandel).
+# - test = "knha": Hartung-Knapp adjustment. It makes the confidence interval
+#   more honest when there are few studies. Without it the CI is often too narrow.
+random_model <- rma(
+  yi, vi,
+  data = pst_study,
+  method = "REML",
+  test = "knha",
+  slab = study
+)
+random_model
+```
+
+::: {.callout-note}
+## Reading the output
+- **estimate**: the mean true effect, here Hedges' g. With `ci.lb` and `ci.ub` the 95% confidence interval.
+- **tau^2 / tau**: variance and standard deviation of the true effects. τ is in the same unit as g and therefore easier to interpret.
+- **I^2**: share of the observed variation that is due to real differences rather than chance.
+- **Q**: test of whether there is any heterogeneity at all. With few studies it has little power, with many it is almost always significant.
+:::
+
+::: {.callout-tip}
+## In the textbook (package `meta`)
+Harrer et al., [Chapter 4: Pooling Effect Sizes](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/pooling-es.html). The same model with `meta`:
+
+```r
+library(meta)
+metagen(TE = yi, seTE = sqrt(vi), studlab = study, data = pst_study,
+        sm = "SMD", common = FALSE, random = TRUE,
+        method.tau = "REML", method.random.ci = "HK")
+```
+:::
+
+### What difference does the choice of estimator make?
+
+```{webr}
+tau_estimators <- c("DL", "REML", "PM")
+
+compare_estimator <- function(estimator) {
+  model <- rma(yi, vi, data = pst_study, method = estimator, test = "knha")
+  data.frame(
+    estimator = estimator,
+    g = round(as.numeric(model$b), 3),
+    ci_lower = round(model$ci.lb, 3),
+    ci_upper = round(model$ci.ub, 3),
+    tau = round(sqrt(model$tau2), 3)
+  )
+}
+
+do.call(rbind, lapply(tau_estimators, compare_estimator))
+```
+
+The differences are small here. That is not always the case, especially with few studies. This is why the estimator belongs in the protocol; in block 6 we compute all defensible variants at once.
+
+## The forest plot
+
+The forest plot shows each study with its effect and confidence interval, the size of the square shows its weight, and at the bottom is the diamond with the pooled effect.
+
+```{webr}
+#| fig-height: 9
+#| fig-width: 8
+forest(
+  random_model,
+  order = "obs",                        # sort by effect size
+  addpred = TRUE,                       # prediction interval as a line under the diamond
+  header = c("Study", "g [95% CI]"),
+  xlab = "Hedges' g (positive = advantage for PST)"
+)
+```
+
+## Heterogeneity
+
+The studies vary clearly more than chance alone would explain. How much more?
+
+```{webr}
+round(c(
+  tau = sqrt(random_model$tau2),
+  I2 = random_model$I2
+), 2)
+
+predict(random_model)
+```
+
+| Statistic | What it says | What it does not say |
+|:--|:--|:--|
+| τ | How much the true effects vary, in units of g | – |
+| I² | What share of the variation is real (not chance) | How **large** the differences are: with large studies I² gets high even when τ is small |
+| Prediction interval | The range in which the true effect of a **new** study (or a new setting) will lie with 95% probability | – |
+
+The **confidence interval** says how precisely we know the *mean* effect. The **prediction interval** says how different the effects can turn out in practice. For practitioners the second is often the more important information: if it reaches below zero, PST may have no benefit in some settings.
+
+### Try it: τ and the prediction interval
+
+The curve shows the distribution of the **true** effects as the random-effects model assumes it. The defaults are the values of our example. Increase τ: the confidence interval stays the same, the prediction interval gets wider. Then reduce the standard error (more studies): the confidence interval shrinks, the prediction interval hardly at all.
+
+{{< include _widgets/_helpers.qmd >}}
+
+{{< include _widgets/heterogeneity.qmd >}}
+
+The figure uses the normal distribution (± 1.96). With `test = "knha"`, `metafor` uses the t distribution, which is why the intervals in the output above are slightly wider.
+
+::: {.callout-important}
+## Vote
+A meta-analysis reports g = 0.50, 95% CI [0.40, 0.60], I² = 85%. Which statement is correct?
+
+A. 85% of the studies show a significant effect.
+B. The true effects of the studies probably differ a lot; how much, I² alone does not tell.
+C. The effect is uncertain because I² is high.
+D. In a new study, g will lie between 0.40 and 0.60 with 95% probability.
+
+<details><summary>Answer</summary>
+**B** is correct. A: I² is a share of the variance, not a number of studies. C: the CI is narrow, so the *mean* effect is well estimated; high heterogeneity concerns the spread around it. D: that describes the prediction interval, not the confidence interval; it would be much wider here.
+</details>
+:::
+
+### Simulate first: does the model find the truth?
+
+We simulate 40 studies with a true mean effect of 0.5 and τ = 0.3 and check whether the model recovers both. Change `tau` to 0 or 0.6 and watch I² and the prediction interval.
+
+```{webr}
+simulated <- simulate_trials(n_studies = 40, true_effect = 0.5, tau = 0.3)
+simulated_g <- compute_hedges_g(
+  simulated$mean_arm1, simulated$sd_arm1, simulated$n_arm1,
+  simulated$mean_arm2, simulated$sd_arm2, simulated$n_arm2
+)
+simulated_model <- rma(yi = simulated_g$g, sei = simulated_g$g_se, method = "REML")
+
+round(c(
+  g = as.numeric(simulated_model$b),
+  tau = sqrt(simulated_model$tau2),
+  I2 = simulated_model$I2
+), 2)
+predict(simulated_model)
+```
+
+## Outliers and influential studies
+
+One or two extreme studies can shift the pooled result. Two simple checks:
+
+**Outliers:** studies whose confidence interval does not touch the confidence interval of the pooled effect.
+
+```{webr}
+study_ci_lower <- pst_study$yi - 1.96 * sqrt(pst_study$vi)
+study_ci_upper <- pst_study$yi + 1.96 * sqrt(pst_study$vi)
+
+is_outlier <- study_ci_lower > random_model$ci.ub | study_ci_upper < random_model$ci.lb
+pst_study$study[is_outlier]
+```
+
+**Leave-one-out:** the model is refitted leaving out one study at a time. Does the result change a lot when a particular study is missing?
+
+```{webr}
+without_each <- leave1out(random_model)
+round(range(without_each$estimate), 2)
+```
+
+```{webr}
+# Sensitivity analysis: the model without the outliers
+model_without_outliers <- rma(
+  yi, vi,
+  data = pst_study[!is_outlier, ],
+  method = "REML", test = "knha"
+)
+round(c(
+  all = as.numeric(random_model$b),
+  without_outliers = as.numeric(model_without_outliers$b)
+), 2)
+```
+
+Outliers are **not** simply deleted. They are reported, the main analysis stays (as fixed in the protocol) with all studies, and the result without outliers is shown next to it as a sensitivity analysis.
+
+::: {.callout-important}
+## Hands-on (75 minutes)
+**Track (a):** Read your extracted data into `03_analysis.R` or `report.qmd` (template, [Appendix B](a2-vorlagen.qmd)), compute the effect sizes, combine several effects per study and fit the random-effects model with a forest plot. If you do not have enough studies yet, work with the Metapsy data on a therapy of your choice.
+
+**Track (b):** Run the main analysis for your team question and write three sentences of results as they would appear in the abstract.
+
+**Peer feedback (last 15 minutes):** Swap your forest plot with another person. Can they tell from the figure alone how large the effect is and how much the studies vary?
+:::
+
+## Until the next block
+
+- **Work package 2: extraction** due **Monday, 10 May 2027**.
+- Finish the main analysis in the Quarto report: random-effects model, forest plot, heterogeneity, outliers.
+- Think about which moderators are in your protocol and whether you have extracted the variables for them.
+
+## Further reading
+
+- Harrer et al., [Chapter 4: Pooling Effect Sizes](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/pooling-es.html), [Chapter 5: Between-Study Heterogeneity](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/heterogeneity.html), [Chapter 6: Forest Plots](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/forest.html)
+- Borenstein, M., Higgins, J. P. T., Hedges, L. V., & Rothstein, H. R. (2017). Basics of meta-analysis: I² is not an absolute measure of heterogeneity. *Research Synthesis Methods, 8*(1), 5–18. <https://doi.org/10.1002/jrsm.1230>
+- IntHout, J., Ioannidis, J. P. A., Rovers, M. M., & Goeman, J. J. (2016). Plea for routinely presenting prediction intervals in meta-analysis. *BMJ Open, 6*, e010247. <https://doi.org/10.1136/bmjopen-2015-010247>

@@ -1,0 +1,48 @@
+---
+title: "R on your own machine"
+---
+
+In the course book R runs in the browser. For your own project you need R on your machine: that is where your data live and where your report is produced. Please install everything **before block 1**; in class we help with problems.
+
+## Installation in four steps
+
+1. **R** (version 4.4 or newer): <https://cran.r-project.org>
+2. **RStudio Desktop** <https://posit.co/download/rstudio-desktop/> or **Positron** <https://positron.posit.co>. Both are programs in which you write and run R code. If you are new, take RStudio.
+3. **Quarto** <https://quarto.org/docs/get-started/>. RStudio and Positron already ship with Quarto; a separate installation is only needed if rendering does not work.
+4. **Packages:** Open RStudio and run in the console:
+
+```r
+install.packages(c("metafor", "meta", "netmeta", "testthat", "knitr", "rmarkdown"))
+```
+
+## Check that everything works
+
+```r
+library(metafor)
+
+# Load the course data straight from the web
+depression <- read.csv(
+  "https://cyplessen.github.io/psy925-meta-analysen-r/data/depression_psyctr.csv"
+)
+pst <- subset(depression, condition_arm1 == "pst")
+rma(yi = g, sei = g_se, data = pst[!duplicated(pst$study), ])
+```
+
+If model output with `k = 32` appears, everything is ready.
+
+## Differences between browser and machine
+
+| | In the course book (browser) | On your machine |
+|:--|:--|:--|
+| Installation | none | once, see above |
+| Packages | `metafor` is pre-installed | all CRAN packages, including `meta`, `netmeta`, `dmetar` |
+| Files | only the course data | your own data and scripts |
+| Saving | changes are lost on reload | everything stays in the project folder |
+| What for | trying out, following along, practising | your project |
+
+## When something does not work
+
+- **"there is no package called …"**: The package is not installed. Run `install.packages("packagename")`.
+- **"cannot open file …"**: R is looking for the file in the wrong folder. Always open the project through the `.Rproj` file; then all paths are right.
+- **Quarto does not render**: Run `quarto check` in the terminal; the output shows what is missing.
+- Anything else: copy the error message and bring it to class. The complete message is almost always the fastest way to a solution.

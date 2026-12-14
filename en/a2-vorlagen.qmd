@@ -1,0 +1,42 @@
+---
+title: "Templates for your own project"
+---
+
+The project template contains everything you need for the three work packages. It is built so that it **runs straight away**, with example data on problem-solving therapy. Step by step you replace the example data and texts with your own.
+
+::: {.callout-tip}
+## Download
+[**meta-analysis-template.zip**](vorlagen/meta-analysis-template.zip)
+
+Unzip, open `meta-analysis-template.Rproj`, run `source("run_all.R")` in the console.
+:::
+
+## What the template contains
+
+| File | Purpose | Work package |
+|:--|:--|:--|
+| `protocol.qmd` | Protocol following PRISMA-P to fill in | 1 |
+| `data/raw/extraction.csv` | Extraction table in Metapsy format, with example data | 2 |
+| `data/raw/codebook.md` | Description of every column | 2 |
+| `01_import.R` | Reads in the extraction table and checks it | 3 |
+| `02_effect_sizes.R` | Computes effect sizes, combines them per study | 3 |
+| `03_analysis.R` | Main analysis, heterogeneity, small-study effects, sensitivity analyses | 3 |
+| `report.qmd` | Report that reads in the results and presents them | 3 |
+| `run_all.R` | Runs everything in the right order | 3 |
+| `R/` | Functions from the course (effect sizes, multiverse, network) | |
+| `tests/` | Tests for the functions | |
+
+## Principles of the template
+
+- **Raw data are never modified.** Everything in `data/raw/` stays as it was extracted. A script writes cleaned data to `data/clean/`.
+- **Scripts run in order.** The number in the file name is the order; `run_all.R` runs them all.
+- **Comments explain the why.** Every decision that could have gone another way is marked in the code as a *fork*, with the alternative.
+- **Check first, then compute.** `01_import.R` stops with a clear message when something is wrong in the data (e.g. a negative standard deviation).
+
+## Running the tests
+
+```r
+testthat::test_dir("tests/testthat")
+```
+
+When you change a function in `R/` (e.g. the factors of your multiverse), the tests show whether everything is still right.

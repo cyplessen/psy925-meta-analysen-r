@@ -1,0 +1,62 @@
+# English edition of the course book. Same file names as the German book
+# in the parent folder, so the language toggle only has to switch folders.
+# The shared folders (data, R, styles, _widgets, _extensions) are copied
+# in here by ../build.sh before rendering; they are not edited here.
+project:
+  type: book
+  output-dir: _book
+  resources:
+    - data/depression_psyctr.csv
+    - R/*.R
+    - vorlagen/meta-analysis-template.zip
+
+lang: en
+
+book:
+  title: "Meta-Analysis in R"
+  subtitle: "for your own master's or doctoral thesis: foundations and advanced methods"
+  author: "Constantin Yves Plessen"
+  date: "Summer semester 2027"
+  description: "Course book for PSY.925, University of Graz. All R examples run directly in the browser."
+  search: true
+  chapters:
+    - index.qmd
+    - part: "Foundations"
+      chapters:
+        - 01-start.qmd
+        - 02-protokoll-suche.qmd
+        - 03-extraktion.qmd
+        - 04-pooling.qmd
+        - 05-moderatoren-bias.qmd
+    - part: "Advanced methods"
+      chapters:
+        - 06-netzwerk-multiverse.qmd
+        - 07-abschluss.qmd
+  appendices:
+    - a1-r-lokal.qmd
+    - a2-vorlagen.qmd
+
+format:
+  live-html:
+    theme: [cosmo, styles/book.scss]
+    toc: true
+    number-sections: true
+    code-copy: true
+    # Language toggle: the same page in German lives one folder up
+    include-in-header:
+      text: '<meta name="lang-toggle-prefix" content="../">'
+    include-after-body: styles/lang-toggle.html
+    grid:
+      body-width: 960px
+      sidebar-width: 250px
+      margin-width: 210px
+
+webr:
+  packages:
+    - metafor
+  resources:
+    - data
+    - R
+
+execute:
+  freeze: false

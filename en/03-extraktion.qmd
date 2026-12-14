@@ -1,0 +1,259 @@
+---
+title: "Extraction, effect sizes and risk of bias"
+---
+
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+::: {.block-meta}
+**Block 3** · Tuesday, 13 April 2027, 13:00–16:00 · Graz · [Slides](slides/03-extraktion.html)
+:::
+
+Today the included studies turn into data: you decide what to write down from each article, compute effect sizes from it, and judge how trustworthy each study is.
+
+::: {.callout-note}
+## Learning objectives
+After this block you can
+
+- set up an extraction sheet with a codebook and compare two independent extractions in R,
+- compute Hedges' g and its standard error from means, SDs and sample sizes, by hand and with `escalc()`,
+- obtain effect sizes from t values, p values and dichotomous outcomes as well,
+- recognise when a study provides several effect sizes, and why that is a problem,
+- rate a study with RoB 2 in five domains.
+:::
+
+```{webr}
+#| autorun: true
+#| edit: false
+#| caption: Setup (runs automatically)
+library(metafor)
+depression <- read.csv("data/depression_psyctr.csv")
+pst <- subset(depression, condition_arm1 == "pst")
+source("R/effect_sizes.R")
+source("R/simulate_trials.R")
+```
+
+## The extraction sheet
+
+Before you open the first article, you decide **which variables** you extract and **how** each one is coded. The codebook describes every column precisely enough that a second person arrives at the same result.
+
+| Group | Variables (examples) | What for |
+|:--|:--|:--|
+| Identification | Study (first author, year), comparison, outcome ID | Assign every row unambiguously |
+| Study characteristics | Country, recruitment, target group, format, number of sessions | Moderator analyses (block 5) |
+| Effect data | Mean, SD, n per group; alternatively t, p, events | Compute the effect size |
+| Outcome | Instrument, self-report or clinician-rated, time point | Selection and moderators |
+| Risk of bias | Judgement per RoB 2 domain, overall judgement | Sensitivity analyses |
+
+A proven basis is the **[Metapsy data standard](https://docs.metapsy.org/data-preparation/format/)**: one row per comparison and outcome, columns with fixed names such as `mean_arm1`, `sd_arm1`, `n_arm1`. Our course data set follows it, and so does the template `extraction.csv` ([Appendix B](a2-vorlagen.qmd)).
+
+### Extract twice and compare
+
+Even experienced extractors make mistakes, especially when copying numbers. That is why two people extract independently. R finds the discrepancies faster than you do:
+
+```{webr}
+extraction_a <- data.frame(
+  study = c("Arean, 1993", "Arean, 1993", "Abas, 2018"),
+  instrument = c("bdi-1", "gds", "phq-9"),
+  mean_arm1 = c(15.7, 13.6, 3.1),
+  sd_arm1 = c(6.9, 6.6, 3.1),
+  n_arm1 = c(19, 19, 13)
+)
+extraction_b <- data.frame(
+  study = c("Arean, 1993", "Arean, 1993", "Abas, 2018"),
+  instrument = c("bdi-1", "gds", "phq-9"),
+  mean_arm1 = c(15.7, 13.6, 3.1),
+  sd_arm1 = c(6.9, 6.6, 3.7),
+  n_arm1 = c(19, 18, 13)
+)
+
+# For every cell: do the two agree?
+cells_differ <- extraction_a != extraction_b
+which(cells_differ, arr.ind = TRUE)
+```
+
+Every discrepancy is resolved against the full text and the decision is recorded.
+
+## Effect sizes
+
+Studies measure depression with different questionnaires (BDI, PHQ-9, HDRS …). To combine them we need a common metric. For comparisons of means this is the **standardised mean difference**: the difference between the groups in units of the standard deviation.
+
+### What does an effect size of 0.5 mean?
+
+Move the slider: the two curves show the distribution of outcomes in the control and the therapy group. The default is g = 0.57, the pooled effect of our example (block 4).
+
+{{< include _widgets/_helpers.qmd >}}
+
+{{< include _widgets/cohens-d.qmd >}}
+
+Even with a "medium" effect the groups overlap a lot: many people in the control group are doing better than many in the therapy group. The idea for this display comes from Kristoffer Magnusson; you can find his more detailed version at [rpsychologist.com/cohend](https://rpsychologist.com/cohend/).
+
+### Hedges' g by hand
+
+$$
+d = \frac{\bar{x}_1 - \bar{x}_2}{s_{pooled}}, \quad
+s_{pooled} = \sqrt{\frac{(n_1 - 1)s_1^2 + (n_2 - 1)s_2^2}{n_1 + n_2 - 2}}, \quad
+g = \left(1 - \frac{3}{4(n_1 + n_2) - 9}\right) d
+$$
+
+Cohen's d slightly overestimates the effect in small samples; the correction factor turns it into **Hedges' g**. The function `compute_hedges_g()` in `R/effect_sizes.R` implements the formula step by step. Have a look at the code (its comments are in German):
+
+```{webr}
+compute_hedges_g
+```
+
+We compute g for the study by Arean (1993), BDI:
+
+```{webr}
+compute_hedges_g(
+  mean_1 = 15.7, sd_1 = 6.9, n_1 = 19,
+  mean_2 = 21.2, sd_2 = 6.0, n_2 = 20,
+  lower_is_better = TRUE
+)
+```
+
+::: {.callout-warning}
+## Watch the sign
+On the BDI, **low scores are good**. The therapy group has fewer symptoms, so the difference is negative. To make a positive g always mean "advantage for therapy", we flip the sign. Fix this convention in the protocol and check it for **every** instrument: on some scales (e.g. quality of life) high scores are good.
+:::
+
+### The same with `escalc()`
+
+In your own project you use `escalc()` from `metafor`. It computes g (`measure = "SMD"`) and the **variance** `vi` (the squared standard error) for all rows at once.
+
+```{webr}
+pst_msd <- subset(pst, !is.na(mean_arm1))
+
+pst_effects <- escalc(
+  measure = "SMD",
+  m1i = mean_arm1, sd1i = sd_arm1, n1i = n_arm1,
+  m2i = mean_arm2, sd2i = sd_arm2, n2i = n_arm2,
+  data = pst_msd
+)
+
+# Flip the sign: low depression scores are good
+pst_effects$yi <- -pst_effects$yi
+
+head(pst_effects[, c("study", "instrument", "yi", "vi", "g", "g_se")])
+```
+
+The column `yi` matches the `g` of the Metapsy database up to rounding, and `sqrt(vi)` matches `g_se`.
+
+::: {.callout-note}
+## The warning is intended
+Recent versions of `metafor` warn here: *"One or more SMD values are unusually large"*. This is not an error but a plausibility check: effects above 2 are rare and often arise when a standard error was copied instead of a standard deviation during extraction. Always check such rows against the full text. `subset(pst_effects, abs(yi) > 2)` shows which ones they are here.
+:::
+
+::: {.callout-tip}
+## In the textbook (package `meta`)
+Harrer et al., [Chapter 3: Effect Sizes](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/effects.html) and [Chapter 17: Effect Size Calculation & Conversion](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/es-calc.html). There g is computed with `esc_mean_sd()` from the package `esc` or directly in `metacont()`.
+:::
+
+### The standard error
+
+Every effect size is an estimate with uncertainty. The **standard error** says how much g would vary from study to study if the same study were repeated. It depends mainly on the sample size:
+
+```{webr}
+# Same difference, different sample sizes
+compute_hedges_g(mean_1 = 15, sd_1 = 7, n_1 = 20, mean_2 = 20, sd_2 = 7, n_2 = 20)
+compute_hedges_g(mean_1 = 15, sd_1 = 7, n_1 = 200, mean_2 = 20, sd_2 = 7, n_2 = 200)
+```
+
+With ten times as many people the standard error is a good three times smaller (factor √10). In block 4 this uncertainty determines how much weight each study gets.
+
+### When means are missing
+
+Not every article reports means and SDs. `escalc()` can also obtain g from a **t value** or a **p value**, as long as the group sizes are known:
+
+```{webr}
+escalc(measure = "SMD", ti = 2.5, n1i = 40, n2i = 40)
+escalc(measure = "SMD", pi = 0.02, n1i = 40, n2i = 40)
+```
+
+For dichotomous outcomes (e.g. remission yes/no) the **risk ratio** is common, computed on the log scale:
+
+```{webr}
+# 24 of 50 in remission with therapy, 12 of 50 in the control group
+remission <- escalc(measure = "RR", ai = 24, n1i = 50, ci = 12, n2i = 50)
+remission
+exp(remission$yi)   # back to the normal scale: RR = 2
+```
+
+### Simulate first, then compute
+
+How do you know that your code computes correctly? By checking it on data whose truth you know. `simulate_trials()` creates studies with a true effect that you set:
+
+```{webr}
+simulated <- simulate_trials(n_studies = 8, true_effect = 0.5, tau = 0, n_min = 200, n_max = 400)
+
+simulated_g <- compute_hedges_g(
+  simulated$mean_arm1, simulated$sd_arm1, simulated$n_arm1,
+  simulated$mean_arm2, simulated$sd_arm2, simulated$n_arm2
+)
+round(cbind(true_g = simulated$true_g, simulated_g), 2)
+```
+
+All estimates are close to 0.5, sometimes above, sometimes below: exactly as much as their standard error leads you to expect. Change `n_min` and `n_max` to 15 and 30: what happens?
+
+## Several effect sizes per study
+
+Many studies provide more than one effect size: two questionnaires, self-report and clinician rating, two therapy arms against the same control.
+
+```{webr}
+effects_per_study <- table(pst$study)
+table(effects_per_study)          # how many studies have 1, 2, 3 ... effects?
+pst[pst$study == "Arean, 1993", c("study", "condition_arm2", "instrument", "g")]
+```
+
+These effects come from the same people and are **not independent**. If you simply put them all into one meta-analysis, you count the same participants several times and give that study too much weight. Decide in the protocol how you deal with this:
+
+| Strategy | Procedure | When it makes sense |
+|:--|:--|:--|
+| Selection rule | One effect per study by fixed priority (e.g. self-report first, then the most common instrument) | Simple, transparent; loses information |
+| Aggregating | Combine the effects of a study into one | Standard in Metapsy; needs an assumption about the correlation |
+| Three-level model | Keep all effects, model the dependence | Many effects per study (block 5) |
+
+## Risk of bias with RoB 2
+
+A study can be precise and still biased: if, for example, the therapists knew who would be allocated to which group, the effect is on average larger than it really is. The **Cochrane risk-of-bias tool 2 (RoB 2)** rates every randomised trial in five domains. Each domain has signalling questions; the answers lead by an algorithm to a judgement: *low*, *some concerns* or *high*.
+
+| Domain | The question behind it |
+|:--|:--|
+| 1 Randomisation | Was the allocation random and concealed until assignment? Are the groups comparable at baseline? |
+| 2 Deviations from the intended interventions | Did participants and those delivering treatment know the allocation, and did that change the treatment? Was the analysis by intention to treat? |
+| 3 Missing outcome data | Are data available for nearly everyone? Could missingness be related to the outcome? |
+| 4 Measurement of the outcome | Did the assessors know the allocation? With self-report, the assessors are the participants themselves. |
+| 5 Selection of the reported result | Do the reported outcomes and analyses match the registered plan? |
+
+The **overall judgement** follows the weakest domain: if one domain is *high*, the study is *high*. In detail: lecture Methoden der Psychotherapieforschung, session 9, and [riskofbias.info](https://www.riskofbias.info).
+
+The Metapsy database still uses the four criteria of the older Cochrane tool (sequence generation `sg`, allocation concealment `ac`, blinded assessment `ba`, intention to treat `itt`) and counts how many of them are met (`rob`, 0 to 4):
+
+```{webr}
+table(pst$rob)
+
+# What share of PST effects comes from studies meeting all four criteria?
+mean(pst$rob == 4)
+```
+
+Whether studies at lower risk show smaller effects is something we check in block 5.
+
+::: {.callout-important}
+## Hands-on (75 minutes)
+1. **RoB 2 calibration (25 minutes, in pairs):** Independently rate the same study with the RoB 2 Excel tool ([riskofbias.info](https://www.riskofbias.info)). Compare domain by domain. Where did you differ, and why?
+2. **Extraction sheet (25 minutes):** Adapt `extraction.csv` and `codebook.md` from the template to your question.
+3. **Pilot extraction (25 minutes):** Extract two studies in pairs, compare in R, and compute the effect sizes with `escalc()`.
+
+**Track (b), publication project:** For your part of the Metapsy data, spot-check five effect sizes against the full text and code the additional variables your question needs.
+:::
+
+## Until the next block
+
+- Finish full-text screening, document reasons for exclusion.
+- Extraction and RoB 2 judgements for the included studies, in duplicate where possible.
+- **Work package 2: extraction** (sheet, codebook, data with RoB judgements) due **Monday, 10 May 2027**.
+
+## Further reading
+
+- Harrer et al., [Chapter 3: Effect Sizes](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/effects.html) and [Chapter 15: Risk of Bias Plots](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/risk-of-bias-plots.html)
+- Sterne, J. A. C., et al. (2019). RoB 2: a revised tool for assessing risk of bias in randomised trials. *BMJ, 366*, l4898. <https://doi.org/10.1136/bmj.l4898>
+- Viechtbauer, W. (2010). Conducting meta-analyses in R with the metafor package. *Journal of Statistical Software, 36*(3), 1–48. <https://doi.org/10.18637/jss.v036.i03>

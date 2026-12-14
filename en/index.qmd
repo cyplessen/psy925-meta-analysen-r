@@ -1,0 +1,77 @@
+# Course overview {.unnumbered}
+
+In this course you work on a meta-analysis of your own: for your dissertation, your master's thesis, or as a joint publication project. We walk the whole path step by step and always directly in R, from the research question to network and multiverse meta-analysis.
+
+This course book accompanies the seven blocks. **Every R example runs right here in the browser**: click *Run Code*, change the code, try things out. Nothing needs to be installed. For your own project you then work with the same commands in R on your own machine ([Appendix A](a1-r-lokal.qmd)).
+
+::: {.callout-tip}
+## How to use this book
+- **In class:** We go through the chapter together, with live coding.
+- **At home:** All code cells can be re-run and changed in the browser. *Start Over* brings back the original.
+- **For your project:** You can take the templates in [Appendix B](a2-vorlagen.qmd) straight into your own R project.
+:::
+
+::: {.callout-note}
+## Language
+This book and the slides are available in German and English: use the switch in the top right corner.
+:::
+
+## Dates
+
+Seven blocks, each on a **Tuesday from 13:00 to 16:00**.
+
+| Block | Date | Place | Topic |
+|:--|:--|:--|:--|
+| 1 | 2 March 2027 | Graz | [Getting started and introduction to R](01-start.qmd) |
+| 2 | 16 March 2027 | Graz | [Protocol, search and screening](02-protokoll-suche.qmd) |
+| 3 | 13 April 2027 | Graz | [Extraction, effect sizes and risk of bias](03-extraktion.qmd) |
+| 4 | 27 April 2027 | Graz | [Pooling and heterogeneity](04-pooling.qmd) |
+| 5 | 11 May 2027 | online | [Moderators and publication bias](05-moderatoren-bias.qmd) |
+| 6 | 8 June 2027 | online | [Network and multiverse meta-analysis](06-netzwerk-multiverse.qmd) |
+| 7 | 22 June 2027 | Graz | [Presentations and next steps](07-abschluss.qmd) |
+
+Every block follows the same schedule:
+
+| Time | Part |
+|:--|:--|
+| 13:00–13:20 | Project round: what went well, what was hard, what did you learn? |
+| 13:20–13:50 | Input |
+| 13:50–14:20 | Live coding with this book |
+| 14:20–14:30 | Break |
+| 14:30–15:45 | Hands-on work on your own project or in the team |
+| 15:45–16:00 | Questions and work package for the next block |
+
+## Two tracks through the course
+
+| | (a) Own project | (b) Publication project |
+|:--|:--|:--|
+| Research question | Your own, e.g. for a master's thesis or dissertation | A shared question based on the Metapsy database |
+| Way of working | Alone or in pairs | In a team |
+| Result | Protocol, extraction sheet, working analysis pipeline | Contribution to a joint publication; co-authorship given a sufficient contribution |
+
+## The running example
+
+All chapters use the same data set: randomised trials of **psychotherapy for depression compared with control conditions** from the [Metapsy project](https://www.metapsy.org) ([Zenodo](https://doi.org/10.5281/zenodo.7254845)). It contains 900 effect sizes from 480 studies. A smaller question from it serves as the common thread:
+
+> How effective is **problem-solving therapy** (PST) for depression compared with control conditions?
+
+That is 53 effect sizes from 32 studies: large enough for all methods, small enough to see every step.
+
+## Assessment
+
+Continuous assessment, no exam. What counts:
+
+1. Participation
+2. Three work packages for your own or the team project: **protocol** (due 12 April), **extraction** (due 10 May), **analysis in R** (due 21 June)
+3. A short presentation of results and lessons learned in the last block
+4. A short final reflection
+
+## Textbook
+
+Harrer, M., Cuijpers, P., Furukawa, T. A., & Ebert, D. D. (2021). *Doing Meta-Analysis with R: A Hands-On Guide*. Chapman & Hall/CRC. Free online: <https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/>
+
+The textbook mostly uses the package `meta`, this course book uses `metafor`. Both give the same results; where it helps, we show the corresponding `meta` command alongside.
+
+## Prerequisites
+
+Statistics at bachelor's level. Prior knowledge of R is helpful but not required: block 1 includes an introduction to R. A research question of your own is welcome but not a condition.

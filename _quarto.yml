@@ -38,6 +38,10 @@ format:
     toc: true
     number-sections: true
     code-copy: true
+    # Sprachumschalter: dieselbe Seite auf Englisch liegt unter en/
+    include-in-header:
+      text: '<meta name="lang-toggle-prefix" content="en/">'
+    include-after-body: styles/lang-toggle.html
     grid:
       body-width: 960px
       sidebar-width: 250px
