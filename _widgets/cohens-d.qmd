@@ -43,8 +43,8 @@ Plot.plot({
 })
 
 html`<table class="table table-sm widget-readout">
-<tr><td><strong>${(100 * normal_cdf(cd_d)).toFixed(0)} %</strong></td><td>${cd_text.u3}</td></tr>
-<tr><td><strong>${(100 * 2 * normal_cdf(-Math.abs(cd_d) / 2)).toFixed(0)} %</strong></td><td>${cd_text.overlap}</td></tr>
-<tr><td><strong>${(100 * normal_cdf(cd_d / Math.SQRT2)).toFixed(0)} %</strong></td><td>${cd_text.superiority}</td></tr>
+<tr><td><strong>${format_percent(normal_cdf(cd_d))}</strong></td><td>${cd_text.u3}</td></tr>
+<tr><td><strong>${format_percent(2 * normal_cdf(-Math.abs(cd_d) / 2))}</strong></td><td>${cd_text.overlap}</td></tr>
+<tr><td><strong>${format_percent(normal_cdf(cd_d / Math.SQRT2))}</strong></td><td>${cd_text.superiority}</td></tr>
 </table>`
 ```

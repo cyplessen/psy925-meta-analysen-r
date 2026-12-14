@@ -15,7 +15,14 @@ h2 { border-bottom: 1px solid #000; padding-bottom: .2em; }
 .widget-readout td:first-child { width: 5.5em; text-align: right; white-space: nowrap; }
 .widget-legend { font-size: .9em; color: #555; }
 // Sprachumschalter oben rechts (wird von styles/lang-toggle.html eingefügt).
-.lang-toggle { position: fixed; top: .6rem; right: 1rem; z-index: 1050; font-size: .85rem;
+.lang-toggle { position: fixed; bottom: .6rem; right: 1rem; z-index: 1050; font-size: .85rem;
   background: #fff; border: 1px solid #000; padding: .15rem .6rem; }
+.lang-toggle.in-margin { position: static; display: inline-block; margin-bottom: 1rem; }
 .lang-toggle a { text-decoration: none; }
 .lang-toggle .current { font-weight: 700; }
+// Regler und Knöpfe der interaktiven Abbildungen: breitere Beschriftung,
+// damit lange Namen nicht umbrechen, und ein Knopf im Stil der Seite.
+.observablehq form { --label-width: 300px; max-width: 100%; }
+.observablehq form label { font-size: .9rem; }
+.observablehq form button { background: #fff; color: #000; border: 1px solid #000; padding: .2rem .8rem; font-size: .9rem; }
+.observablehq form button:hover { background: #e9faf6; }

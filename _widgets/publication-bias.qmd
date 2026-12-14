@@ -60,7 +60,7 @@ Plot.plot({
     Plot.dot(pb_studies.filter(s => !s.published), {x: "g", y: "se", stroke: widget_muted, r: 4}),
     Plot.dot(pb_published, {x: "g", y: "se", fill: widget_accent, r: 4}),
     Plot.ruleX([pb_pool(pb_published)], {stroke: widget_accent, strokeWidth: 2}),
-    Plot.text([{x: pb_effect, y: 0.39}], {x: "x", y: "y", text: () => pb_text.truth, fill: "#6b6b6b", dx: -6, textAnchor: "end"})
+    Plot.text([{x: pb_effect, y: 0.012}], {x: "x", y: "y", text: () => pb_text.truth, fill: "#6b6b6b", dx: -6, textAnchor: "end"})
   ]
 })
 

@@ -197,8 +197,11 @@ Die Abbildung rechnet mit der Normalverteilung (± 1.96). `metafor` nutzt mit `t
 Eine Meta-Analyse berichtet g = 0.50, 95%-KI [0.40, 0.60], I² = 85 %. Welche Aussage ist richtig?
 
 A. 85 % der Studien zeigen einen signifikanten Effekt.
+
 B. Die wahren Effekte der Studien unterscheiden sich vermutlich stark; wie stark, verrät I² allein nicht.
+
 C. Der Effekt ist unsicher, weil I² hoch ist.
+
 D. In einer neuen Studie wird g mit 95 % Wahrscheinlichkeit zwischen 0.40 und 0.60 liegen.
 
 <details><summary>Auflösung</summary>

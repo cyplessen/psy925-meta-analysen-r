@@ -16,7 +16,16 @@ document.addEventListener("DOMContentLoaded", function () {
   box.innerHTML = is_english
     ? '<a href="' + other_url + '" lang="de">Deutsch</a> | <span class="current">English</span>'
     : '<span class="current">Deutsch</span> | <a href="' + other_url + '" lang="en">English</a>';
-  document.body.appendChild(box);
+  // Am breiten Bildschirm steht der Umschalter über dem Inhaltsverzeichnis
+  // rechts. Wo es diese Spalte nicht gibt (Handy, Folien), sitzt er fest in
+  // einer Ecke, damit er nichts verdeckt.
+  var margin_column = document.getElementById("quarto-margin-sidebar");
+  if (margin_column && margin_column.offsetWidth > 0) {
+    box.className += " in-margin";
+    margin_column.insertBefore(box, margin_column.firstChild);
+  } else {
+    document.body.appendChild(box);
+  }
 
   // Beim Klick an derselben Stelle weiterlesen. In den Folien heißen die
   // Anker in jeder Sprache anders (sie entstehen aus dem Folientitel),

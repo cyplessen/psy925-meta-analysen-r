@@ -30,9 +30,10 @@ het_intervals = [
 ]
 
 Plot.plot({
-  height: 300, marginLeft: 10,
+  height: 340, marginLeft: 10,
   x: {label: het_text.axis, domain: [-2, 3]},
-  y: {axis: null},
+  // Unter der Kurve bleibt Platz für die beiden Intervall-Balken.
+  y: {axis: null, domain: [-0.42 * het_peak, 1.05 * het_peak]},
   marks: [
     Plot.areaY(het_curve.filter(p => p.x <= 0), {x: "x", y: "density", fill: "#c0392b", fillOpacity: 0.35}),
     Plot.line(het_curve, {x: "x", y: "density", stroke: widget_accent, strokeWidth: 2}),
@@ -44,7 +45,7 @@ Plot.plot({
 })
 
 html`<table class="table table-sm widget-readout">
-<tr><td><strong>${(100 * normal_cdf((0 - het_mu) / het_tau)).toFixed(0)} %</strong></td><td>${het_text.below}</td></tr>
-<tr><td><strong>${(100 * normal_cdf((0.2 - het_mu) / het_tau)).toFixed(0)} %</strong></td><td>${het_text.small}</td></tr>
+<tr><td><strong>${format_percent(normal_cdf((0 - het_mu) / het_tau))}</strong></td><td>${het_text.below}</td></tr>
+<tr><td><strong>${format_percent(normal_cdf((0.2 - het_mu) / het_tau))}</strong></td><td>${het_text.small}</td></tr>
 </table>`
 ```

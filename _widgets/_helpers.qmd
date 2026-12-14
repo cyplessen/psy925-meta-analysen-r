@@ -39,6 +39,10 @@ number_sequence = (start, stop, step) =>
 
 sum_of = (values) => values.reduce((total, value) => total + value, 0)
 
+// Prozentangabe: im Deutschen mit Leerzeichen vor dem Zeichen, im Englischen ohne
+format_percent = (proportion) =>
+  (100 * proportion).toFixed(0) + (widget_lang === "en" ? "%" : " %")
+
 widget_accent = "#1a7f6e"
 widget_muted = "#9a9a9a"
 ```

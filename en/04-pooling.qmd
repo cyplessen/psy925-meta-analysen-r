@@ -197,8 +197,11 @@ The figure uses the normal distribution (± 1.96). With `test = "knha"`, `metafo
 A meta-analysis reports g = 0.50, 95% CI [0.40, 0.60], I² = 85%. Which statement is correct?
 
 A. 85% of the studies show a significant effect.
+
 B. The true effects of the studies probably differ a lot; how much, I² alone does not tell.
+
 C. The effect is uncertain because I² is high.
+
 D. In a new study, g will lie between 0.40 and 0.60 with 95% probability.
 
 <details><summary>Answer</summary>
