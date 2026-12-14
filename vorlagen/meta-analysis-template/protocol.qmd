@@ -1,0 +1,105 @@
+---
+title: "Protocol: [title of your meta-analysis]"
+author: "[Your name]"
+date: today
+lang: en
+format:
+  html:
+    toc: true
+    embed-resources: true
+---
+
+<!--
+Work package 1. The outline follows PRISMA-P (Shamseer et al., 2015).
+Replace all texts in square brackets. Write in the future tense:
+the protocol describes what you WILL do.
+-->
+
+## Background and research question
+
+[Two to three paragraphs: What is known? Which gap does this meta-analysis close? Are there already reviews on the same question, and what do you do differently?]
+
+**Research question:** [A precise question in one sentence.]
+
+## Inclusion and exclusion criteria (PICOS)
+
+| Element | Inclusion | Exclusion |
+|:--|:--|:--|
+| Population | [ ] | [ ] |
+| Intervention | [ ] | [ ] |
+| Comparison | [ ] | [ ] |
+| Outcome | [ ] | [ ] |
+| Study design | [ ] | [ ] |
+
+Further criteria: [Language, publication period, publication status.]
+
+## Information sources
+
+| Database | Platform | Planned search date |
+|:--|:--|:--|
+| [PubMed/MEDLINE] | [ ] | [ ] |
+| [PsycINFO] | [ ] | [ ] |
+| [CENTRAL] | [ ] | [ ] |
+
+Additional sources: [Reference lists, earlier reviews, trial registries.]
+
+## Search strategy
+
+```{r}
+#| label: search-string
+# One vector per search block; synonyms are joined with OR,
+# the blocks with AND. This keeps the search documented and easy to change.
+population_terms <- c("depress*")
+intervention_terms <- c("\"problem solving\"")
+design_terms <- c("random*")
+
+combine_with_or <- function(terms) {
+  paste0("(", paste(terms, collapse = " OR "), ")")
+}
+
+search_string <- paste(
+  combine_with_or(population_terms),
+  combine_with_or(intervention_terms),
+  combine_with_or(design_terms),
+  sep = " AND "
+)
+cat(search_string)
+```
+
+## Study selection
+
+[Who screens? Two people independently? With which tool? How are disagreements resolved? How large is the calibration round, and which κ are you aiming for?]
+
+## Data extraction
+
+[Which variables (refer to `data/raw/codebook.md`)? Duplicate extraction? Handling of missing information, e.g. contacting authors?]
+
+## Risk of bias
+
+[Which instrument (e.g. RoB 2)? Who rates? How do the judgements enter the analysis?]
+
+## Planned analyses
+
+**Effect measure:** [e.g. Hedges' g; positive sign = advantage for the intervention.]
+
+**Several effect sizes per study:** [Selection rule, combining with an assumed correlation, or three-level model.]
+
+**Model:** [e.g. random-effects model, REML, Hartung-Knapp adjustment.]
+
+**Heterogeneity:** [τ, I², prediction interval.]
+
+**Moderators and subgroups:** [At most three to five, each with a rationale and the expected direction.]
+
+**Small-study effects:** [e.g. funnel plot, Egger's test, PET-PEESE, selection model.]
+
+**Sensitivity analyses:** [e.g. low risk of bias only, without outliers, alternative assumptions.]
+
+**Certainty of the evidence:** [e.g. GRADE.]
+
+## Deviations from the protocol
+
+[Stays empty at first. Every later deviation is entered here with date and reason.]
+
+## Registration
+
+[PROSPERO or OSF number, once registered.]
