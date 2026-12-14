@@ -1,0 +1,50 @@
+```{ojs}
+//| echo: false
+cd_text = ({
+  de: {
+    slider: "Effektstärke d", control: "Kontrollgruppe", treatment: "Therapiegruppe",
+    axis: "Outcome in Standardabweichungen der Kontrollgruppe (höher = besser)",
+    u3: "der Therapiegruppe liegen über dem Mittelwert der Kontrollgruppe (Cohens U₃).",
+    overlap: "Überlappung der beiden Verteilungen.",
+    superiority: "Wahrscheinlichkeit, dass eine zufällig gezogene Person aus der Therapiegruppe besser abschneidet als eine zufällig gezogene aus der Kontrollgruppe."
+  },
+  en: {
+    slider: "Effect size d", control: "Control group", treatment: "Treatment group",
+    axis: "Outcome in standard deviations of the control group (higher = better)",
+    u3: "of the treatment group score above the mean of the control group (Cohen's U₃).",
+    overlap: "overlap between the two distributions.",
+    superiority: "probability that a randomly drawn person from the treatment group does better than a randomly drawn person from the control group."
+  }
+})[widget_lang]
+
+viewof cd_d = Inputs.range([0, 3], {value: 0.57, step: 0.01, label: cd_text.slider})
+
+cd_curve = number_sequence(-4, 7, 0.05).map(x => ({
+  x,
+  control: normal_density(x, 0, 1),
+  treatment: normal_density(x, cd_d, 1),
+  overlap: Math.min(normal_density(x, 0, 1), normal_density(x, cd_d, 1))
+}))
+
+Plot.plot({
+  height: 280, marginTop: 30,
+  x: {label: cd_text.axis, domain: [-4, 7]},
+  y: {axis: null},
+  marks: [
+    Plot.areaY(cd_curve, {x: "x", y: "overlap", fill: widget_muted, fillOpacity: 0.35}),
+    Plot.line(cd_curve, {x: "x", y: "control", stroke: widget_muted, strokeWidth: 2}),
+    Plot.line(cd_curve, {x: "x", y: "treatment", stroke: widget_accent, strokeWidth: 2}),
+    Plot.ruleX([0], {stroke: widget_muted, strokeDasharray: "3,3"}),
+    Plot.ruleX([cd_d], {stroke: widget_accent, strokeDasharray: "3,3"}),
+    Plot.text([{x: -1.2, y: 0.36}], {x: "x", y: "y", text: () => cd_text.control, fill: "#6b6b6b", textAnchor: "end"}),
+    Plot.text([{x: cd_d + 1.2, y: 0.36}], {x: "x", y: "y", text: () => cd_text.treatment, fill: widget_accent, textAnchor: "start"}),
+    Plot.ruleY([0])
+  ]
+})
+
+html`<table class="table table-sm widget-readout">
+<tr><td><strong>${(100 * normal_cdf(cd_d)).toFixed(0)} %</strong></td><td>${cd_text.u3}</td></tr>
+<tr><td><strong>${(100 * 2 * normal_cdf(-Math.abs(cd_d) / 2)).toFixed(0)} %</strong></td><td>${cd_text.overlap}</td></tr>
+<tr><td><strong>${(100 * normal_cdf(cd_d / Math.SQRT2)).toFixed(0)} %</strong></td><td>${cd_text.superiority}</td></tr>
+</table>`
+```

@@ -121,6 +121,16 @@ Das Drei-Ebenen-Modell nimmt an, dass die Stichprobenfehler der Effekte innerhal
 
 Studien mit signifikanten, großen Effekten werden eher veröffentlicht. Fehlen die kleinen Studien ohne Effekt, überschätzt die Meta-Analyse den wahren Effekt. Das sieht man im **Funnel Plot**: Effekt gegen Standardfehler. Ohne Bias sollte er symmetrisch wie ein umgedrehter Trichter sein.
 
+### Ausprobieren: wie Publikationsbias entsteht
+
+Hier simulieren wir Studien mit einem kleinen wahren Effekt. Signifikante Ergebnisse werden immer publiziert, nicht signifikante nur mit der eingestellten Chance. Stellen Sie die Chance auf 1 (kein Bias) und dann auf 0: Was passiert mit dem Trichter und mit dem gepoolten Effekt?
+
+{{< include _widgets/_helpers.qmd >}}
+
+{{< include _widgets/publication-bias.qmd >}}
+
+Je weniger nicht signifikante Studien erscheinen, desto leerer wird die linke untere Ecke, und desto stärker überschätzt der gepoolte Effekt die Wahrheit. Genau diese Asymmetrie suchen die folgenden Verfahren.
+
 ```{webr}
 #| fig-height: 6
 funnel(random_model, xlab = "Hedges g", ylab = "Standardfehler")

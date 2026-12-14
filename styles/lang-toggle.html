@@ -1,0 +1,21 @@
+<script>
+// Sprachumschalter: verlinkt dieselbe Seite in der anderen Sprache.
+// Die deutsche Seite liegt im Hauptordner, die englische unter en/.
+// Beide Bücher verwenden dieselben Dateinamen, deshalb genügt es, den
+// Ordner zu wechseln. Der Pfad zur anderen Sprache steht im <meta>-Tag
+// "lang-toggle-prefix" (in _quarto.yml gesetzt).
+document.addEventListener("DOMContentLoaded", function () {
+  var is_english = document.documentElement.lang.indexOf("en") === 0;
+  var prefix_tag = document.querySelector('meta[name="lang-toggle-prefix"]');
+  if (!prefix_tag) return;
+  var file_name = window.location.pathname.split("/").pop() || "index.html";
+  var other_url = prefix_tag.content + file_name + window.location.hash;
+
+  var box = document.createElement("div");
+  box.className = "lang-toggle";
+  box.innerHTML = is_english
+    ? '<a href="' + other_url + '" lang="de">Deutsch</a> | <span class="current">English</span>'
+    : '<span class="current">Deutsch</span> | <a href="' + other_url + '" lang="en">English</a>';
+  document.body.appendChild(box);
+});
+</script>

@@ -182,6 +182,16 @@ predict(random_model)
 
 Das **Konfidenzintervall** sagt, wie genau wir den *mittleren* Effekt kennen. Das **Prädiktionsintervall** sagt, wie unterschiedlich die Effekte in der Praxis ausfallen können. Für Praktiker:innen ist das zweite oft die wichtigere Information: Reicht es bis unter null, kann PST in manchen Settings auch keinen Nutzen haben.
 
+### Ausprobieren: τ und das Prädiktionsintervall
+
+Die Kurve zeigt die Verteilung der **wahren** Effekte, wie das Random-Effects-Modell sie annimmt. Voreingestellt sind die Werte unseres Beispiels. Erhöhen Sie τ: Das Konfidenzintervall bleibt gleich, das Prädiktionsintervall wird breiter. Verkleinern Sie dann den Standardfehler (mehr Studien): Das Konfidenzintervall schrumpft, das Prädiktionsintervall kaum.
+
+{{< include _widgets/_helpers.qmd >}}
+
+{{< include _widgets/heterogeneity.qmd >}}
+
+Die Abbildung rechnet mit der Normalverteilung (± 1.96). `metafor` nutzt mit `test = "knha"` die t-Verteilung, deshalb sind die Intervalle im Output oben etwas breiter.
+
 ::: {.callout-important}
 ## Abstimmung
 Eine Meta-Analyse berichtet g = 0.50, 95%-KI [0.40, 0.60], I² = 85 %. Welche Aussage ist richtig?

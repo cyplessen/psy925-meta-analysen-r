@@ -1,0 +1,73 @@
+```{ojs}
+//| echo: false
+pb_text = ({
+  de: {
+    effect: "Wahrer Effekt (g)", tau: "Heterogenität τ", k: "Durchgeführte Studien",
+    chance: "Chance, dass eine nicht signifikante Studie publiziert wird", seed: "Neue Stichprobe",
+    x: "Effektstärke g", y: "Standardfehler (kleine Studien unten)",
+    published: "publiziert", hidden: "in der Schublade",
+    truth: "wahrer Effekt", all: "Gepoolter Effekt aller Studien", pub: "Gepoolter Effekt der publizierten Studien",
+    count: "publiziert von"
+  },
+  en: {
+    effect: "True effect (g)", tau: "Heterogeneity τ", k: "Studies conducted",
+    chance: "Chance that a non-significant study gets published", seed: "New sample",
+    x: "Effect size g", y: "Standard error (small studies at the bottom)",
+    published: "published", hidden: "in the file drawer",
+    truth: "true effect", all: "Pooled effect of all studies", pub: "Pooled effect of published studies",
+    count: "published out of"
+  }
+})[widget_lang]
+
+viewof pb_effect = Inputs.range([0, 1], {value: 0.2, step: 0.01, label: pb_text.effect})
+viewof pb_tau = Inputs.range([0, 0.6], {value: 0.1, step: 0.01, label: pb_text.tau})
+viewof pb_k = Inputs.range([10, 200], {value: 60, step: 1, label: pb_text.k})
+viewof pb_chance = Inputs.range([0, 1], {value: 0.2, step: 0.05, label: pb_text.chance})
+viewof pb_seed = Inputs.button(pb_text.seed)
+
+pb_studies = {
+  const uniform = seeded_random(1000 + pb_seed)
+  const studies = []
+  for (let i = 0; i < pb_k; i++) {
+    // Stichprobengröße pro Gruppe zwischen 15 und 150; daraus der Standardfehler von g
+    const n_per_group = Math.round(15 + 135 * uniform() ** 2)
+    const se = Math.sqrt(2 / n_per_group)
+    const true_g = pb_effect + pb_tau * random_normal(uniform)
+    const g = true_g + se * random_normal(uniform)
+    const significant = g / se > 1.96
+    // Signifikante positive Ergebnisse werden immer publiziert, alle anderen
+    // nur mit der eingestellten Chance.
+    const published = significant || uniform() < pb_chance
+    studies.push({g, se, published})
+  }
+  return studies
+}
+
+pb_pool = (studies) => {
+  // Fixed-Effect-Gewichtung (1 / SE²) reicht, um die Verzerrung zu zeigen.
+  const weights = studies.map(s => 1 / s.se ** 2)
+  return sum_of(studies.map((s, i) => weights[i] * s.g)) / sum_of(weights)
+}
+pb_published = pb_studies.filter(s => s.published)
+
+Plot.plot({
+  height: 380, marginLeft: 50,
+  x: {label: pb_text.x, domain: [-1, 2]},
+  y: {label: pb_text.y, reverse: true, domain: [0, 0.4]},
+  marks: [
+    Plot.line([{g: pb_effect - 1.96 * 0.4, se: 0.4}, {g: pb_effect, se: 0}, {g: pb_effect + 1.96 * 0.4, se: 0.4}], {x: "g", y: "se", stroke: widget_muted, strokeDasharray: "3,3"}),
+    Plot.ruleX([pb_effect], {stroke: widget_muted}),
+    Plot.dot(pb_studies.filter(s => !s.published), {x: "g", y: "se", stroke: widget_muted, r: 4}),
+    Plot.dot(pb_published, {x: "g", y: "se", fill: widget_accent, r: 4}),
+    Plot.ruleX([pb_pool(pb_published)], {stroke: widget_accent, strokeWidth: 2}),
+    Plot.text([{x: pb_effect, y: 0.39}], {x: "x", y: "y", text: () => pb_text.truth, fill: "#6b6b6b", dx: -6, textAnchor: "end"})
+  ]
+})
+
+html`<p class="widget-legend"><span style="color:${widget_accent}">●</span> ${pb_text.published} &nbsp; <span style="color:${widget_muted}">○</span> ${pb_text.hidden}</p>
+<table class="table table-sm widget-readout">
+<tr><td><strong>${pb_published.length}</strong></td><td>${pb_text.count} ${pb_studies.length}</td></tr>
+<tr><td><strong>${pb_pool(pb_studies).toFixed(2)}</strong></td><td>${pb_text.all}</td></tr>
+<tr><td><strong style="color:${widget_accent}">${pb_pool(pb_published).toFixed(2)}</strong></td><td>${pb_text.pub}</td></tr>
+</table>`
+```

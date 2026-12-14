@@ -77,6 +77,16 @@ Jede Abweichung wird am Volltext geklärt und die Entscheidung festgehalten.
 
 Studien messen Depression mit verschiedenen Fragebögen (BDI, PHQ-9, HDRS …). Um sie zusammenzufassen, brauchen wir ein gemeinsames Maß. Für Mittelwertsvergleiche ist das die **standardisierte Mittelwertsdifferenz**: der Unterschied zwischen den Gruppen in Einheiten der Standardabweichung.
 
+### Was bedeutet eine Effektstärke von 0.5?
+
+Bewegen Sie den Regler: Die beiden Kurven zeigen die Verteilung der Outcomes in Kontroll- und Therapiegruppe. Voreingestellt ist g = 0.57, der gepoolte Effekt unseres Beispiels (Block 4).
+
+{{< include _widgets/_helpers.qmd >}}
+
+{{< include _widgets/cohens-d.qmd >}}
+
+Selbst bei einem "mittleren" Effekt überlappen sich die Gruppen stark: Vielen Personen in der Kontrollgruppe geht es besser als vielen in der Therapiegruppe. Die Idee zu dieser Darstellung stammt von Kristoffer Magnusson; seine ausführlichere Version finden Sie unter [rpsychologist.com/cohend](https://rpsychologist.com/cohend/).
+
 ### Hedges g von Hand
 
 $$
@@ -127,6 +137,11 @@ head(pst_effects[, c("study", "instrument", "yi", "vi", "g", "g_se")])
 ```
 
 Die Spalte `yi` stimmt mit dem `g` der Metapsy-Datenbank bis auf Rundung überein, und `sqrt(vi)` mit `g_se`.
+
+::: {.callout-note}
+## Die Warnung ist Absicht
+Neuere Versionen von `metafor` warnen hier: *"One or more SMD values are unusually large"*. Das ist kein Fehler, sondern eine Plausibilitätsprüfung: Effekte über 2 sind selten und entstehen oft, wenn beim Extrahieren ein Standardfehler statt einer Standardabweichung abgeschrieben wurde. Sehen Sie sich solche Zeilen immer am Volltext an. Welche es hier sind, zeigt `subset(pst_effects, abs(yi) > 2)`.
+:::
 
 ::: {.callout-tip}
 ## Im Lehrbuch (Paket `meta`)

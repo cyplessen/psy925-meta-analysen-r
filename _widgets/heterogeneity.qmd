@@ -1,0 +1,50 @@
+```{ojs}
+//| echo: false
+het_text = ({
+  de: {
+    mu: "Mittlerer Effekt (g)", tau: "Heterogenität τ", se: "Standardfehler des Mittelwerts",
+    axis: "Wahrer Effekt einer Studie (g)", ci: "95%-Konfidenzintervall", pi: "95%-Prädiktionsintervall",
+    below: "der wahren Effekte liegen unter 0 (kein Vorteil der Therapie).",
+    small: "der wahren Effekte liegen unter 0.2 (kleiner als ein kleiner Effekt)."
+  },
+  en: {
+    mu: "Mean effect (g)", tau: "Heterogeneity τ", se: "Standard error of the mean",
+    axis: "True effect of a study (g)", ci: "95% confidence interval", pi: "95% prediction interval",
+    below: "of true effects are below 0 (no benefit of therapy).",
+    small: "of true effects are below 0.2 (smaller than a small effect)."
+  }
+})[widget_lang]
+
+viewof het_mu = Inputs.range([-0.5, 1.5], {value: 0.57, step: 0.01, label: het_text.mu})
+viewof het_tau = Inputs.range([0.01, 1], {value: 0.44, step: 0.01, label: het_text.tau})
+viewof het_se = Inputs.range([0.01, 0.3], {value: 0.09, step: 0.01, label: het_text.se})
+
+het_curve = number_sequence(-2, 3, 0.02).map(x => ({x, density: normal_density(x, het_mu, het_tau)}))
+het_peak = normal_density(het_mu, het_mu, het_tau)
+
+// Intervalle mit 1.96 gerechnet (Normalverteilung); metafor nutzt mit
+// test = "knha" die t-Verteilung, die Intervalle dort sind etwas breiter.
+het_intervals = [
+  {label: het_text.ci, lower: het_mu - 1.96 * het_se, upper: het_mu + 1.96 * het_se, y: -0.12 * het_peak, colour: "#222"},
+  {label: het_text.pi, lower: het_mu - 1.96 * Math.sqrt(het_tau ** 2 + het_se ** 2), upper: het_mu + 1.96 * Math.sqrt(het_tau ** 2 + het_se ** 2), y: -0.28 * het_peak, colour: widget_accent}
+]
+
+Plot.plot({
+  height: 300, marginLeft: 10,
+  x: {label: het_text.axis, domain: [-2, 3]},
+  y: {axis: null},
+  marks: [
+    Plot.areaY(het_curve.filter(p => p.x <= 0), {x: "x", y: "density", fill: "#c0392b", fillOpacity: 0.35}),
+    Plot.line(het_curve, {x: "x", y: "density", stroke: widget_accent, strokeWidth: 2}),
+    Plot.ruleX([0], {stroke: widget_muted, strokeDasharray: "3,3"}),
+    Plot.ruleY([0]),
+    Plot.ruleY(het_intervals, {x1: "lower", x2: "upper", y: "y", stroke: "colour", strokeWidth: 4}),
+    Plot.text(het_intervals, {x: "upper", y: "y", text: "label", fill: "colour", textAnchor: "start", dx: 8})
+  ]
+})
+
+html`<table class="table table-sm widget-readout">
+<tr><td><strong>${(100 * normal_cdf((0 - het_mu) / het_tau)).toFixed(0)} %</strong></td><td>${het_text.below}</td></tr>
+<tr><td><strong>${(100 * normal_cdf((0.2 - het_mu) / het_tau)).toFixed(0)} %</strong></td><td>${het_text.small}</td></tr>
+</table>`
+```
