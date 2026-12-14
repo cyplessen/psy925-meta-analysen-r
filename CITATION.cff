@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Wenn Sie diese Materialien verwenden, zitieren Sie sie bitte wie folgt. / If you use these materials, please cite them as below."
+type: software
+title: "Meta-Analysen in R für die eigene Master- oder Doktorarbeit: Grundlagen und fortgeschrittene Methoden (PSY.925)"
+authors:
+  - family-names: Plessen
+    given-names: Constantin Yves
+repository-code: "https://github.com/cyplessen/psy925-meta-analysen-r"
+url: "https://cyplessen.github.io/psy925-meta-analysen-r/"
+abstract: "Course book, slides and project template for a seminar on meta-analysis in R at the University of Graz. All R examples run in the browser. German and English."
+keywords:
+  - meta-analysis
+  - R
+  - metafor
+  - teaching
+date-released: "2026-12-14"

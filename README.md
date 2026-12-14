@@ -1,16 +1,34 @@
-# Meta-Analysen in R (PSY.925)
+# Meta-Analysen in R · Meta-Analysis in R (PSY.925)
 
-Kursbuch und Folien zum Kurs **"Meta-Analysen in R für die eigene Master- oder
-Doktorarbeit: Grundlagen und fortgeschrittene Methoden"**, Universität Graz,
-Sommersemester 2027. Leitung: Constantin Yves Plessen.
+[![Kursbuch veröffentlichen](https://github.com/cyplessen/psy925-meta-analysen-r/actions/workflows/publish.yml/badge.svg)](https://github.com/cyplessen/psy925-meta-analysen-r/actions/workflows/publish.yml)
 
-Website: <https://cyplessen.github.io/psy925-meta-analysen-r/> (Deutsch) und
-<https://cyplessen.github.io/psy925-meta-analysen-r/en/> (English). Auf jeder
-Seite wechselt der Umschalter "Deutsch | English" zur selben Seite in der
-anderen Sprache.
+**[Kursbuch (Deutsch)](https://cyplessen.github.io/psy925-meta-analysen-r/)** ·
+**[Course book (English)](https://cyplessen.github.io/psy925-meta-analysen-r/en/)**
 
-Alle R-Beispiele im Kursbuch laufen direkt im Browser (webR über die
-Quarto-Erweiterung [quarto-live](https://r-wasm.github.io/quarto-live/)).
+Kursbuch, Folien und Projektvorlage zum Kurs **"Meta-Analysen in R für die
+eigene Master- oder Doktorarbeit: Grundlagen und fortgeschrittene Methoden"**,
+Universität Graz, Sommersemester 2027. Leitung: Constantin Yves Plessen.
+
+*English summary: course book, slides and a project template for a seven-block
+seminar on meta-analysis in R, from the research question to network and
+multiverse meta-analysis. Every R example runs in the browser. All materials
+are available in German and English. This README is in German; the English
+course book explains everything students need.*
+
+## Was Sie hier finden
+
+- **Sieben Kapitel, eines pro Block:** von der Forschungsfrage über Suche,
+  Extraktion, Pooling und Publikationsbias bis zur Netzwerk- und
+  Multiverse-Meta-Analyse.
+- **R direkt im Browser:** Alle Beispiele laufen ohne Installation (webR über
+  die Quarto-Erweiterung [quarto-live](https://r-wasm.github.io/quarto-live/)).
+- **Interaktive Abbildungen** mit Reglern zu Effektstärke, Heterogenität und
+  Publikationsbias.
+- **Folien** zu jedem Block und eine **Projektvorlage**, die sofort durchläuft.
+- **Zwei Sprachen:** Auf jeder Seite wechselt der Umschalter
+  "Deutsch | English" zur selben Seite in der anderen Sprache.
+- **Ein durchgehendes Beispiel:** Problemlösetherapie bei Depression, 32 Studien
+  aus der Metapsy-Datenbank.
 
 ## Aufbau
 
@@ -81,3 +99,24 @@ Repositorys unter *Settings → Pages → Source* **GitHub Actions** gewählt se
 <https://doi.org/10.5281/zenodo.7254845>). Stand des Downloads:
 `data-raw/depression_psyctr_download_info.txt`. Bitte bei Verwendung die
 Quelle zitieren.
+
+## Zitieren
+
+Wenn Sie die Materialien verwenden, zitieren Sie bitte dieses Repository. Die
+Angaben stehen in `CITATION.cff`; GitHub zeigt dafür rechts oben den Knopf
+"Cite this repository".
+
+## Fremde Bestandteile
+
+- `_extensions/r-wasm/live/` ist die Quarto-Erweiterung
+  [quarto-live](https://github.com/r-wasm/quarto-live) (MIT-Lizenz, unverändert).
+- Die Daten stammen aus dem [Metapsy-Projekt](https://www.metapsy.org) und
+  bleiben unter dessen Bedingungen.
+- Die interaktive Abbildung zu Cohens d ist angelehnt an die Darstellung von
+  Kristoffer Magnusson (<https://rpsychologist.com/cohend/>), aber neu
+  geschrieben.
+
+## Fehler melden
+
+Fehler und Vorschläge bitte als
+[Issue](https://github.com/cyplessen/psy925-meta-analysen-r/issues).
