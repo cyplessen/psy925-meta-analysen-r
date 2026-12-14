@@ -26,3 +26,7 @@ h2 { border-bottom: 1px solid #000; padding-bottom: .2em; }
 .observablehq form label { font-size: .9rem; }
 .observablehq form button { background: #fff; color: #000; border: 1px solid #000; padding: .2rem .8rem; font-size: .9rem; }
 .observablehq form button:hover { background: #e9faf6; }
+// Entwurfs-Hinweis (styles/draft-banner.html): ein schmaler Streifen ganz oben.
+.draft-banner { background: #fff3cd; border-bottom: 1px solid #000; color: #000;
+  font-size: .85rem; padding: .3rem 1rem; text-align: center; }
+html[lang^="en"] .draft-de, html:not([lang^="en"]) .draft-en { display: none; }

@@ -3,12 +3,9 @@
 # erzeugt und die Abbildungen der Folien beim Bauen gerechnet werden.
 name: Kursbuch veröffentlichen
 
-# Nur von Hand starten (Actions -> "Kursbuch veröffentlichen" -> Run workflow).
-# Das automatische Veröffentlichen bei jedem Push ist abgeschaltet, solange der
-# Kurs noch nicht fertig ist. Zum Wiedereinschalten unter "on:" ergänzen:
-#   push:
-#     branches: main
 on:
+  push:
+    branches: main
   workflow_dispatch:
 
 permissions:

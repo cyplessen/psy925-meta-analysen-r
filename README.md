@@ -9,6 +9,9 @@ Kursbuch, Folien und Projektvorlage zum Kurs **"Meta-Analysen in R für die
 eigene Master- oder Doktorarbeit: Grundlagen und fortgeschrittene Methoden"**,
 Universität Graz, Sommersemester 2027. Leitung: Constantin Yves Plessen.
 
+> **Entwurf / Draft.** Der Kurs ist in Arbeit; Inhalte und Termine können sich
+> noch ändern. The course is work in progress; contents and dates may change.
+
 *English summary: course book, slides and a project template for a seven-block
 seminar on meta-analysis in R, from the research question to network and
 multiverse meta-analysis. Every R example runs in the browser. All materials
@@ -87,10 +90,17 @@ source("data-raw/02_build_template_zip.R")
 
 ## Veröffentlichen
 
-Veröffentlicht wird nur von Hand: unter *Actions → Kursbuch veröffentlichen →
-Run workflow* (`.github/workflows/publish.yml`). Ein Push allein ändert die
-Website nicht. In den Einstellungen des Repositorys muss unter *Settings →
-Pages → Source* **GitHub Actions** gewählt sein.
+Jeder Push auf `main` baut die Seite und veröffentlicht sie über GitHub Pages
+(`.github/workflows/publish.yml`). In den Einstellungen des Repositorys muss
+unter *Settings → Pages → Source* **GitHub Actions** gewählt sein.
+
+## Entwurf
+
+Solange der Kurs nicht fertig ist, steht auf jeder Seite und Folie ein
+Entwurfs-Hinweis, und die Seiten bitten Suchmaschinen, sie nicht aufzunehmen
+(`noindex`). Beides kommt aus `styles/draft-banner.html` und den vier
+`_quarto.yml`-Dateien; die Datei beschreibt, wie man es für Version 1.0
+entfernt.
 
 ## Daten
 

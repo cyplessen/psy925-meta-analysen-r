@@ -16,8 +16,7 @@ book:
   title: "Meta-Analysis in R"
   subtitle: "for your own master's or doctoral thesis: foundations and advanced methods"
   author: "Constantin Yves Plessen"
-  date: "Summer semester 2027"
-  description: "Course book for PSY.925, University of Graz. All R examples run directly in the browser."
+  description: "Course book for PSY.925, University of Graz, summer semester 2027. All R examples run directly in the browser."
   search: true
   chapters:
     - index.qmd
@@ -44,7 +43,10 @@ format:
     code-copy: true
     # Language toggle: the same page in German lives one folder up
     include-in-header:
-      text: '<meta name="lang-toggle-prefix" content="../">'
+      text: |
+        <meta name="lang-toggle-prefix" content="../">
+        <meta name="robots" content="noindex, nofollow">
+    include-before-body: styles/draft-banner.html
     include-after-body: styles/lang-toggle.html
     grid:
       body-width: 960px

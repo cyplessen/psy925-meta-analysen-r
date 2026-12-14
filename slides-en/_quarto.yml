@@ -24,7 +24,10 @@ format:
     fig-dpi: 150
     # Language toggle: the same deck in German
     include-in-header:
-      text: '<meta name="lang-toggle-prefix" content="../../slides/">'
+      text: |
+        <meta name="lang-toggle-prefix" content="../../slides/">
+        <meta name="robots" content="noindex, nofollow">
+    include-before-body: ../styles/draft-banner.html
     include-after-body: ../styles/lang-toggle.html
 
 execute:

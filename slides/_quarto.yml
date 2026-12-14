@@ -22,7 +22,10 @@ format:
     fig-dpi: 150
     # Sprachumschalter: derselbe Foliensatz auf Englisch
     include-in-header:
-      text: '<meta name="lang-toggle-prefix" content="../en/slides/">'
+      text: |
+        <meta name="lang-toggle-prefix" content="../en/slides/">
+        <meta name="robots" content="noindex, nofollow">
+    include-before-body: ../styles/draft-banner.html
     include-after-body: ../styles/lang-toggle.html
 
 execute:

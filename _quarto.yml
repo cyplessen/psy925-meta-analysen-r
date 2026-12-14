@@ -12,8 +12,7 @@ book:
   title: "Meta-Analysen in R"
   subtitle: "für die eigene Master- oder Doktorarbeit: Grundlagen und fortgeschrittene Methoden"
   author: "Constantin Yves Plessen"
-  date: "SS 2027"
-  description: "Kursbuch zu PSY.925, Universität Graz. Alle R-Beispiele laufen direkt im Browser."
+  description: "Kursbuch zu PSY.925, Universität Graz, Sommersemester 2027. Alle R-Beispiele laufen direkt im Browser."
   search: true
   chapters:
     - index.qmd
@@ -40,7 +39,10 @@ format:
     code-copy: true
     # Sprachumschalter: dieselbe Seite auf Englisch liegt unter en/
     include-in-header:
-      text: '<meta name="lang-toggle-prefix" content="en/">'
+      text: |
+        <meta name="lang-toggle-prefix" content="en/">
+        <meta name="robots" content="noindex, nofollow">
+    include-before-body: styles/draft-banner.html
     include-after-body: styles/lang-toggle.html
     grid:
       body-width: 960px
