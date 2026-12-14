@@ -17,11 +17,11 @@
 #' Tabelle aller Analyse-Spezifikationen bauen
 #'
 #' @param risk_of_bias Welche Studien nach Risk of Bias eingeschlossen
-#'   werden: `"alle"`, `"rob_mind_3"` (mindestens 3 von 4 Kriterien erfüllt),
+#'   werden: `"all"`, `"rob_min_3"` (mindestens 3 von 4 Kriterien erfüllt),
 #'   `"rob_4"` (alle 4 erfüllt).
-#' @param outliers Umgang mit Ausreißern: `"behalten"` oder `"entfernen"`.
+#' @param outliers Umgang mit Ausreißern: `"keep"` oder `"remove"`.
 #' @param tau_estimator Schätzer für tau² (Namen wie in `metafor::rma()`).
-#' @param bias_correction `"keine"` oder `"pet_peese"`.
+#' @param bias_correction `"none"` oder `"pet_peese"`.
 #'
 #' @return Ein data.frame mit einer Zeile pro Spezifikation und einer
 #'   laufenden Nummer `spec_id`.
@@ -30,10 +30,10 @@
 #' grid <- build_specification_grid()
 #' nrow(grid)
 build_specification_grid <- function(
-    risk_of_bias = c("alle", "rob_mind_3", "rob_4"),
-    outliers = c("behalten", "entfernen"),
+    risk_of_bias = c("all", "rob_min_3", "rob_4"),
+    outliers = c("keep", "remove"),
     tau_estimator = c("REML", "DL", "PM"),
-    bias_correction = c("keine", "pet_peese")) {
+    bias_correction = c("none", "pet_peese")) {
   grid <- expand.grid(
     risk_of_bias = risk_of_bias,
     outliers = outliers,
@@ -57,14 +57,14 @@ build_specification_grid <- function(
 #'   die Schätzwerte `NA`.
 #'
 #' @examples
-#' # fit_specification(pst_study, "alle", "behalten", "REML", "keine")
+#' # fit_specification(pst_study, "all", "keep", "REML", "none")
 fit_specification <- function(study_data,
                               risk_of_bias,
                               outliers,
                               tau_estimator,
                               bias_correction) {
   # Schritt 1: Welche Studien? ------------------------------------------------
-  if (risk_of_bias == "rob_mind_3") {
+  if (risk_of_bias == "rob_min_3") {
     study_data <- study_data[study_data$rob >= 3, ]
   }
   if (risk_of_bias == "rob_4") {
@@ -75,7 +75,7 @@ fit_specification <- function(study_data,
   # Ausreißer sind Studien, deren 95%-KI das KI des gepoolten Effekts nicht
   # berührt. Sie werden innerhalb der gewählten Teilmenge bestimmt, weil ein
   # Ausreißer immer relativ zu den übrigen Studien definiert ist.
-  if (outliers == "entfernen" && nrow(study_data) >= 3) {
+  if (outliers == "remove" && nrow(study_data) >= 3) {
     pooled <- metafor::rma(yi, vi, data = study_data, method = tau_estimator, test = "knha")
     study_lower <- study_data$yi - 1.96 * sqrt(study_data$vi)
     study_upper <- study_data$yi + 1.96 * sqrt(study_data$vi)
@@ -90,7 +90,7 @@ fit_specification <- function(study_data,
   }
 
   # Schritt 3: Modell ---------------------------------------------------------
-  if (bias_correction == "keine") {
+  if (bias_correction == "none") {
     model <- metafor::rma(yi, vi, data = study_data, method = tau_estimator, test = "knha")
   }
   if (bias_correction == "pet_peese") {

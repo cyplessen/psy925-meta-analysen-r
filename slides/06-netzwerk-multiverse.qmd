@@ -10,7 +10,7 @@ source("_common.R")
 multiverse_results <- run_multiverse(pst_study, build_specification_grid())
 sorted_results <- multiverse_results[order(multiverse_results$g), ]
 rank_position <- seq_len(nrow(sorted_results))
-correction_colour <- ifelse(sorted_results$bias_correction == "keine", accent_colour, "#b3541e")
+correction_colour <- ifelse(sorted_results$bias_correction == "none", accent_colour, "#b3541e")
 
 #' Specification Curve zeichnen, wahlweise mit hervorgehobenen Spezifikationen
 #'

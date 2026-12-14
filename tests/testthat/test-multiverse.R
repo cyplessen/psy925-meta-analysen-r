@@ -17,7 +17,7 @@ test_that("das Raster hat das Produkt der Stufen als Zeilenzahl", {
   grid <- build_specification_grid()
   expect_equal(nrow(grid), 3 * 2 * 3 * 2)
   expect_equal(grid$spec_id, seq_len(nrow(grid)))
-  small_grid <- build_specification_grid(tau_estimator = "REML", outliers = "behalten")
+  small_grid <- build_specification_grid(tau_estimator = "REML", outliers = "keep")
   expect_equal(nrow(small_grid), 3 * 2)
 })
 
@@ -30,7 +30,7 @@ test_that("jede Spezifikation ist eindeutig ihren Stufen zuzuordnen", {
 test_that("eine Spezifikation stimmt mit einer von Hand gerechneten überein", {
   skip_if_not_installed("metafor")
   test_data <- make_test_data()
-  ours <- fit_specification(test_data, "rob_4", "behalten", "DL", "keine")
+  ours <- fit_specification(test_data, "rob_4", "keep", "DL", "none")
   by_hand <- metafor::rma(yi, vi, data = test_data[test_data$rob == 4, ],
                           method = "DL", test = "knha")
   expect_equal(ours$g, as.numeric(by_hand$b))
@@ -40,7 +40,7 @@ test_that("eine Spezifikation stimmt mit einer von Hand gerechneten überein", {
 
 test_that("zu wenige Studien geben NA statt eines Fehlers", {
   test_data <- make_test_data()[1:2, ]
-  result <- fit_specification(test_data, "alle", "entfernen", "REML", "pet_peese")
+  result <- fit_specification(test_data, "all", "remove", "REML", "pet_peese")
   expect_true(is.na(result$g))
   expect_equal(result$k, 2)
 })
@@ -48,7 +48,7 @@ test_that("zu wenige Studien geben NA statt eines Fehlers", {
 test_that("eine leere Teilmenge gibt NA", {
   test_data <- make_test_data()
   test_data$rob <- 1
-  result <- fit_specification(test_data, "rob_4", "behalten", "REML", "keine")
+  result <- fit_specification(test_data, "rob_4", "keep", "REML", "none")
   expect_true(is.na(result$g))
   expect_equal(result$k, 0)
 })

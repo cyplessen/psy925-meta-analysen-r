@@ -259,10 +259,10 @@ specification_grid[1, ]
 
 fit_specification(
   study_data = pst_study,
-  risk_of_bias = "alle",
-  outliers = "behalten",
+  risk_of_bias = "all",
+  outliers = "keep",
   tau_estimator = "REML",
-  bias_correction = "keine"
+  bias_correction = "none"
 )
 
 # Von Hand, wie in Block 4:
@@ -293,7 +293,7 @@ Die Specification Curve sortiert alle Spezifikationen nach der Größe ihres Eff
 #| fig-height: 6
 sorted_results <- multiverse_results[order(multiverse_results$g), ]
 rank_position <- seq_len(nrow(sorted_results))
-point_colour <- ifelse(sorted_results$bias_correction == "keine", "#1a7f6e", "#b3541e")
+point_colour <- ifelse(sorted_results$bias_correction == "none", "#1a7f6e", "#b3541e")
 
 plot(rank_position, sorted_results$g, pch = 19, col = point_colour,
      ylim = range(c(sorted_results$ci_lower, sorted_results$ci_upper)),
@@ -333,7 +333,7 @@ Eine Multiverse-Analyse ist nur so gut wie die Auswahl ihrer Faktoren. Nicht jed
 
 ### Übung: ein eigenes Multiversum
 
-Rechnen Sie das Multiversum nur für die unkorrigierten Modelle (`bias_correction = "keine"`). Wie viele Spezifikationen bleiben, und wie groß ist die Spannweite der Effekte jetzt?
+Rechnen Sie das Multiversum nur für die unkorrigierten Modelle (`bias_correction = "none"`). Wie viele Spezifikationen bleiben, und wie groß ist die Spannweite der Effekte jetzt?
 
 ```{webr}
 #| exercise: ex_multiverse
@@ -347,7 +347,7 @@ round(range(small_results$g), 2)
 ::: {.callout-tip collapse="false"}
 ## Lösung
 ```r
-small_grid <- build_specification_grid(bias_correction = "keine")
+small_grid <- build_specification_grid(bias_correction = "none")
 small_results <- run_multiverse(pst_study, small_grid)
 nrow(small_results)
 round(range(small_results$g), 2)
