@@ -1,0 +1,72 @@
+# Kursüberblick {.unnumbered}
+
+In diesem Kurs arbeiten Sie an einer eigenen Meta-Analyse: für Ihre Dissertation, Ihre Masterarbeit oder als gemeinsames Publikationsprojekt. Wir gehen den ganzen Weg Schritt für Schritt und immer direkt in R, von der Forschungsfrage bis zur Netzwerk- und Multiverse-Meta-Analyse.
+
+Dieses Kursbuch begleitet die sieben Blöcke. **Jedes R-Beispiel läuft direkt hier im Browser**: Klicken Sie auf *Run Code*, ändern Sie den Code, probieren Sie aus. Nichts muss installiert werden. Für Ihr eigenes Projekt arbeiten Sie danach mit denselben Befehlen in R auf Ihrem Rechner ([Anhang A](a1-r-lokal.qmd)).
+
+::: {.callout-tip}
+## So nutzen Sie dieses Buch
+- **Im Block:** Wir gehen das Kapitel gemeinsam durch, mit Live-Coding.
+- **Zu Hause:** Alle Code-Zellen lassen sich im Browser erneut ausführen und verändern. Mit *Start Over* kehren Sie zum Original zurück.
+- **Für Ihr Projekt:** Die Vorlagen in [Anhang B](a2-vorlagen.qmd) übernehmen Sie direkt in Ihr eigenes R-Projekt.
+:::
+
+## Termine
+
+Sieben Blöcke, jeweils **dienstags 13:00 bis 16:00**.
+
+| Block | Datum | Ort | Thema |
+|:--|:--|:--|:--|
+| 1 | 02.03.2027 | Graz | [Start und R-Einstieg](01-start.qmd) |
+| 2 | 16.03.2027 | Graz | [Protokoll, Suche und Screening](02-protokoll-suche.qmd) |
+| 3 | 13.04.2027 | Graz | [Extraktion, Effektstärken und Risk of Bias](03-extraktion.qmd) |
+| 4 | 27.04.2027 | Graz | [Pooling und Heterogenität](04-pooling.qmd) |
+| 5 | 11.05.2027 | online | [Moderatoren und Publikationsbias](05-moderatoren-bias.qmd) |
+| 6 | 08.06.2027 | online | [Netzwerk- und Multiverse-Meta-Analyse](06-netzwerk-multiverse.qmd) |
+| 7 | 22.06.2027 | Graz | [Präsentationen und nächste Schritte](07-abschluss.qmd) |
+
+Jeder Block folgt demselben Ablauf:
+
+| Zeit | Teil |
+|:--|:--|
+| 13:00–13:20 | Projektrunde: was lief, was war schwierig, was haben Sie gelernt? |
+| 13:20–13:50 | Input |
+| 13:50–14:20 | Live-Coding mit diesem Buch |
+| 14:20–14:30 | Pause |
+| 14:30–15:45 | Hands-on am eigenen Projekt oder im Team |
+| 15:45–16:00 | Fragen und Arbeitspaket bis zum nächsten Block |
+
+## Zwei Wege durch den Kurs
+
+| | (a) Eigenes Projekt | (b) Publikationsprojekt |
+|:--|:--|:--|
+| Fragestellung | Ihre eigene, z. B. für Masterarbeit oder Dissertation | Gemeinsame Fragestellung auf Basis der Metapsy-Datenbank |
+| Arbeitsform | Allein oder zu zweit | Im Team |
+| Ergebnis | Protokoll, Extraktionsschema, lauffähige Analyse-Pipeline | Beitrag zu einer gemeinsamen Publikation; Ko-Autor:innenschaft bei entsprechendem Beitrag |
+
+## Das durchgehende Beispiel
+
+Alle Kapitel nutzen denselben Datensatz: randomisierte Studien zu **Psychotherapie bei Depression im Vergleich zu Kontrollbedingungen** aus dem [Metapsy-Projekt](https://www.metapsy.org) ([Zenodo](https://doi.org/10.5281/zenodo.7254845)). Er enthält 900 Effektstärken aus 480 Studien. Als roter Faden dient eine kleinere Frage daraus:
+
+> Wie wirksam ist **Problemlösetherapie** (Problem-Solving Therapy, PST) bei Depression im Vergleich zu Kontrollbedingungen?
+
+Das sind 53 Effektstärken aus 32 Studien: groß genug für alle Methoden, klein genug, um jeden Schritt zu sehen.
+
+## Beurteilung
+
+Immanenter Prüfungscharakter, keine Klausur. Beurteilt werden:
+
+1. Mitarbeit
+2. Drei Arbeitspakete zum eigenen oder Team-Projekt: **Protokoll** (bis 12.04.), **Extraktion** (bis 10.05.), **Analyse in R** (bis 21.06.)
+3. Eine Kurzpräsentation der Ergebnisse und Learnings im letzten Block
+4. Eine kurze Abschlussreflexion
+
+## Lehrbuch
+
+Harrer, M., Cuijpers, P., Furukawa, T. A., & Ebert, D. D. (2021). *Doing Meta-Analysis with R: A Hands-On Guide*. Chapman & Hall/CRC. Frei online: <https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/>
+
+Das Lehrbuch rechnet meist mit dem Paket `meta`, dieses Kursbuch mit `metafor`. Beide liefern dieselben Ergebnisse; wo es hilft, zeigen wir den entsprechenden `meta`-Befehl daneben.
+
+## Voraussetzungen
+
+Statistik auf Bachelor-Niveau. R-Vorkenntnisse sind hilfreich, aber nicht nötig: Block 1 enthält einen R-Einstieg. Eine eigene Fragestellung ist willkommen, aber keine Bedingung.

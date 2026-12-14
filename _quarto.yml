@@ -1,0 +1,50 @@
+project:
+  type: book
+  output-dir: _book
+  resources:
+    - data/depression_psyctr.csv
+    - R/*.R
+    - vorlagen/
+
+lang: de
+
+book:
+  title: "Meta-Analysen in R"
+  subtitle: "für die eigene Master- oder Doktorarbeit: Grundlagen und fortgeschrittene Methoden"
+  author: "Constantin Yves Plessen"
+  date: "SS 2027"
+  description: "Kursbuch zu PSY.925, Universität Graz. Alle R-Beispiele laufen direkt im Browser."
+  search: true
+  chapters:
+    - index.qmd
+    - part: "Grundlagen"
+      chapters:
+        - 01-start.qmd
+        - 02-protokoll-suche.qmd
+        - 03-extraktion.qmd
+        - 04-pooling.qmd
+        - 05-moderatoren-bias.qmd
+    - part: "Fortgeschrittene Methoden"
+      chapters:
+        - 06-netzwerk-multiverse.qmd
+        - 07-abschluss.qmd
+  appendices:
+    - a1-r-lokal.qmd
+    - a2-vorlagen.qmd
+
+format:
+  live-html:
+    theme: [cosmo, styles/book.scss]
+    toc: true
+    number-sections: true
+    code-copy: true
+
+webr:
+  packages:
+    - metafor
+  resources:
+    - data
+    - R
+
+execute:
+  freeze: false

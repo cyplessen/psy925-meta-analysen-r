@@ -1,0 +1,247 @@
+---
+title: "Start und R-Einstieg"
+---
+
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+::: {.block-meta}
+**Block 1** · Dienstag, 02.03.2027, 13:00–16:00 · Graz · [Folien](slides/01-start.html)
+:::
+
+Heute legen wir das Fundament: was eine Meta-Analyse ist, wie Sie in R arbeiten, und welche Frage Ihr Projekt beantworten soll. Am Ende des Blocks haben Sie ein lauffähiges R-Projekt und eine erste Forschungsfrage im PICOS-Format.
+
+::: {.callout-note}
+## Lernziele
+Nach diesem Block können Sie
+
+- erklären, was eine Meta-Analyse ist und wie sie mit einem systematischen Review zusammenhängt,
+- in R Objekte anlegen, Daten einlesen und einfache Zusammenfassungen berechnen,
+- ein R-Projekt mit fester Ordnerstruktur anlegen und ein Quarto-Dokument rendern,
+- eine Forschungsfrage nach PICOS formulieren.
+:::
+
+## Was ist eine Meta-Analyse?
+
+Eine **Meta-Analyse** fasst die Ergebnisse mehrerer Studien zur selben Frage statistisch zu einer Gesamtschätzung zusammen. Sie ist meist der quantitative Teil eines **systematischen Reviews**: Das Review legt fest, welche Studien gesucht, ausgewählt und bewertet werden, die Meta-Analyse rechnet mit ihnen.
+
+| | Systematisches Review | Meta-Analyse |
+|:--|:--|:--|
+| Was es ist | Eine nach festgelegten, transparenten Regeln durchgeführte Literaturübersicht | Ein statistisches Verfahren, das Effektstärken mehrerer Studien zusammenfasst |
+| Ergebnis | Vollständige, bewertete Liste der relevanten Studien | Gepoolte Effektstärke mit Konfidenzintervall, Heterogenität, Moderatoren |
+| Geht ohne das andere? | Ja, als narrative Synthese | Möglich, aber ohne systematische Suche ist das Ergebnis verzerrt |
+
+Warum der Aufwand? Einzelne Psychotherapiestudien sind oft klein, ihre Ergebnisse schwanken stark von Studie zu Studie. Wer wissen will, ob und wie gut eine Behandlung wirkt, braucht alle Studien zusammen und muss wissen, wie sehr sie sich unterscheiden.
+
+::: {.callout-tip}
+## Im Lehrbuch
+Harrer et al., [Kapitel 1: Introduction](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/intro.html), besonders die Abschnitte zu Geschichte und typischen Fallstricken ("Apples and Oranges", "Garbage in, Garbage out").
+:::
+
+## R-Einstieg
+
+Alle Code-Zellen in diesem Buch laufen in Ihrem Browser. Klicken Sie auf **Run Code**. Sie können den Code verändern und erneut ausführen.
+
+### R als Taschenrechner
+
+```{webr}
+# Eine Studie mit 40 Personen pro Gruppe: wie viele insgesamt?
+40 + 40
+
+# Die Wurzel aus 2, z. B. für Standardfehler
+sqrt(2)
+```
+
+### Objekte: Werte einen Namen geben
+
+Mit `<-` speichern Sie ein Ergebnis unter einem Namen. Gute Namen sagen, was drin ist.
+
+```{webr}
+n_intervention <- 40
+n_control <- 35
+n_total <- n_intervention + n_control
+n_total
+```
+
+### Vektoren: mehrere Werte auf einmal
+
+Eine Meta-Analyse arbeitet fast immer mit Vektoren: eine Effektstärke pro Studie.
+
+```{webr}
+# Fünf Effektstärken (Hedges g) aus fünf Studien
+effect_sizes <- c(0.42, 0.65, 0.18, 0.90, 0.51)
+
+mean(effect_sizes)
+length(effect_sizes)
+effect_sizes[2]          # der zweite Wert
+effect_sizes > 0.5       # welche Werte sind größer als 0.5?
+```
+
+### Funktionen
+
+Eine Funktion nimmt Eingaben (Argumente) und gibt ein Ergebnis zurück. Argumente schreiben wir mit Namen, damit klar ist, welcher Wert wofür steht.
+
+```{webr}
+round(x = 0.53817, digits = 2)
+seq(from = 0, to = 1, by = 0.25)
+```
+
+### Daten einlesen
+
+Der Kursdatensatz liegt als CSV-Datei vor. `read.csv()` liest ihn als *data frame* ein: eine Tabelle mit einer Zeile pro Effektstärke und einer Spalte pro Merkmal.
+
+```{webr}
+depression <- read.csv("data/depression_psyctr.csv")
+
+nrow(depression)                  # Anzahl Zeilen (Effektstärken)
+length(unique(depression$study))  # Anzahl Studien
+head(depression[, c("study", "condition_arm1", "condition_arm2", "g", "g_se")])
+```
+
+Mit `$` greifen Sie auf eine Spalte zu. `table()` zählt, wie oft welcher Wert vorkommt.
+
+```{webr}
+# Welche Therapien (Arm 1) und welche Kontrollbedingungen (Arm 2) gibt es?
+table(depression$condition_arm1)
+table(depression$condition_arm2)
+```
+
+::: {.callout-note collapse="true"}
+## Was bedeuten die Abkürzungen?
+Die Spaltennamen und Codes folgen dem [Metapsy-Datenstandard](https://docs.metapsy.org/data-preparation/format/). Therapien: `cbt` kognitive Verhaltenstherapie, `bat` Verhaltensaktivierung, `pst` Problemlösetherapie, `ipt` Interpersonelle Therapie, `dyn` psychodynamische Therapie, `3rd` Third-Wave-Verfahren, `lrt` Life Review Therapy, `sup` nicht-direktive supportive Therapie. Kontrollen: `wl` Warteliste, `cau` Care as usual, `other ctr` andere Kontrollbedingungen. `g` und `g_se` sind Hedges g und sein Standardfehler; ein positives g bedeutet weniger Depression in der Therapiegruppe.
+:::
+
+### Teilmengen bilden
+
+`subset()` behält nur die Zeilen, auf die eine Bedingung zutrifft. So erhalten wir unser durchgehendes Beispiel: alle Vergleiche mit Problemlösetherapie.
+
+```{webr}
+pst <- subset(depression, condition_arm1 == "pst")
+
+nrow(pst)
+length(unique(pst$study))
+summary(pst$g)
+```
+
+### Übung: Ihr erster eigener Code
+
+Wie viele Effektstärken stammen aus Studien zu **Verhaltensaktivierung** (`bat`)? Und wie groß ist der Mittelwert ihrer `g`-Werte?
+
+```{webr}
+#| setup: true
+#| exercise: ex_bat
+depression <- read.csv("data/depression_psyctr.csv")
+```
+
+```{webr}
+#| exercise: ex_bat
+bat <- subset(depression, condition_arm1 == ______)
+nrow(bat)
+mean(bat$g)
+```
+
+::: {.hint exercise="ex_bat"}
+::: {.callout-note collapse="false"}
+## Hinweis
+Der Wert ist ein Text und steht deshalb in Anführungszeichen: `"bat"`.
+:::
+:::
+
+::: {.solution exercise="ex_bat"}
+::: {.callout-tip collapse="false"}
+## Lösung
+```r
+bat <- subset(depression, condition_arm1 == "bat")
+nrow(bat)
+mean(bat$g)
+```
+Der einfache Mittelwert ist **noch keine Meta-Analyse**: Er gibt jeder Studie dasselbe Gewicht, egal ob 20 oder 2000 Personen teilgenommen haben. Wie man richtig gewichtet, lernen Sie in Block 4.
+:::
+:::
+
+### Pakete
+
+Pakete erweitern R. Für Meta-Analysen nutzen wir in diesem Buch `metafor`. Ein Paket wird einmal installiert (`install.packages("metafor")`) und in jeder Sitzung mit `library()` geladen. Hier im Browser ist es schon installiert.
+
+```{webr}
+library(metafor)
+```
+
+## Ein Vorgeschmack: die erste Meta-Analyse
+
+Damit Sie sehen, wohin der Kurs führt: Diese Zeilen fassen alle Problemlösetherapie-Studien zusammen und zeichnen einen Forest Plot. Was hinter jeder Zeile steckt, lernen Sie bis Block 5. Ein Detail vorab: Manche Studien liefern mehrere Effektstärken (z. B. zwei Fragebögen). Für diesen Vorgeschmack nehmen wir pro Studie nur die erste.
+
+```{webr}
+#| fig-height: 9
+library(metafor)
+pst_first <- pst[!duplicated(pst$study), ]
+
+first_model <- rma(yi = g, sei = g_se, data = pst_first, slab = study)
+first_model
+forest(first_model, header = c("Studie", "g [95%-KI]"))
+```
+
+## Ein R-Projekt anlegen
+
+Im Browser probieren Sie aus, für Ihr Projekt arbeiten Sie lokal. Wie Sie R, RStudio oder Positron und Quarto installieren, steht in [Anhang A](a1-r-lokal.qmd).
+
+Jedes Meta-Analyse-Projekt bekommt einen eigenen Ordner mit fester Struktur. Die Kursvorlage ([Anhang B](a2-vorlagen.qmd)) bringt sie mit:
+
+```
+mein-projekt/
+├── mein-projekt.Rproj     # öffnet das Projekt in RStudio
+├── data/
+│   ├── raw/               # Rohdaten: werden nie verändert
+│   └── clean/             # bereinigte Daten, von Skripten erzeugt
+├── R/                     # eigene Funktionen, eine Datei pro Thema
+├── 01_import.R            # Skripte laufen in dieser Reihenfolge
+├── 02_effect_sizes.R
+├── 03_analysis.R
+├── run_all.R              # führt alle Skripte nacheinander aus
+├── protokoll.qmd          # Arbeitspaket 1
+└── bericht.qmd            # Arbeitspaket 3
+```
+
+Warum so streng? Weil Sie in drei Monaten (oder Ihre Gutachter:innen in einem Jahr) ohne Erklärung verstehen sollen, was passiert ist. Rohdaten bleiben unberührt, jede Veränderung steht in einem Skript, und `run_all.R` rechnet alles mit einem Klick neu.
+
+::: {.callout-important}
+## Hands-on 1: Projekt anlegen (20 Minuten)
+1. Laden Sie die Projektvorlage herunter ([Anhang B](a2-vorlagen.qmd)) und entpacken Sie sie.
+2. Öffnen Sie `meta-analyse-vorlage.Rproj` in RStudio (oder den Ordner in Positron).
+3. Öffnen Sie `protokoll.qmd` und klicken Sie auf **Render**. Es entsteht eine HTML-Datei.
+4. Ändern Sie den Titel in `protokoll.qmd` auf Ihr Thema und rendern Sie erneut.
+:::
+
+## Die Forschungsfrage: PICOS
+
+Jede Meta-Analyse beginnt mit einer präzisen Frage. Für Interventionsstudien hat sich das **PICOS**-Schema bewährt. Jedes Element wird später zu einem Ein- oder Ausschlusskriterium und zu einem Block der Suchstrategie (Block 2).
+
+| Element | Bedeutung | Im Beispiel |
+|:--|:--|:--|
+| **P**opulation | Wer wird untersucht? | Erwachsene mit Depression (Diagnose oder erhöhte Symptomatik) |
+| **I**ntervention | Was wird geprüft? | Problemlösetherapie, jedes Format |
+| **C**omparison | Womit wird verglichen? | Warteliste, Care as usual, andere Kontrollbedingungen |
+| **O**utcome | Was wird gemessen? | Depressive Symptomatik nach Behandlungsende |
+| **S**tudy design | Welche Studien zählen? | Randomisierte kontrollierte Studien |
+
+Zu breit gefasst, vergleicht man Äpfel mit Birnen; zu eng, findet man kaum Studien. Prüfen Sie Ihre Frage an zwei Punkten: Würde eine Praktikerin die Antwort nutzen können? Gibt es dazu voraussichtlich mindestens fünf bis zehn Studien?
+
+::: {.callout-important}
+## Hands-on 2: Ihre Frage (40 Minuten)
+**Weg (a), eigenes Projekt:** Formulieren Sie Ihre Frage als PICOS-Tabelle in `protokoll.qmd`. Machen Sie eine Probesuche in PubMed mit zwei, drei Stichworten: Wie viele Treffer gibt es grob? Gibt es schon eine aktuelle Meta-Analyse zur selben Frage?
+
+**Weg (b), Publikationsprojekt:** Sehen Sie sich auf [metapsy.org](https://www.metapsy.org) die verfügbaren Datenbanken an. Sammeln Sie im Team zwei, drei Fragen, die sich mit den vorhandenen Daten beantworten ließen, und formulieren Sie sie als PICOS.
+
+Danach: Peer-Feedback in Zweiergruppen. Ist jedes PICOS-Element so klar, dass zwei Personen unabhängig dieselbe Studie gleich ein- oder ausschließen würden?
+:::
+
+## Bis zum nächsten Block
+
+- Forschungsfrage festlegen und im Protokoll als PICOS eintragen.
+- Probesuche dokumentieren: Datenbank, Suchbegriffe, Anzahl Treffer, gibt es schon Reviews?
+- Wer R noch nicht lokal installiert hat: [Anhang A](a1-r-lokal.qmd) durcharbeiten.
+
+## Zum Weiterlesen
+
+- Harrer et al., [Kapitel 2: Discovering R](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/discovering-R.html)
+- Wickham, Çetinkaya-Rundel & Grolemund: [R for Data Science (2e)](https://r4ds.hadley.nz), Kapitel "Workflow"
+- Quarto: [Get Started](https://quarto.org/docs/get-started/)

@@ -1,0 +1,10 @@
+/*-- scss:defaults --*/
+$primary: #1a7f6e;
+$link-color: #1a7f6e;
+$font-family-sans-serif: "Helvetica Neue", Arial, sans-serif;
+$headings-font-weight: 600;
+
+/*-- scss:rules --*/
+.callout-tip .callout-header { background-color: #e9faf6; }
+h1, h2 { border-bottom: 1px solid #000; padding-bottom: .2em; }
+.block-meta { border-top: 1px solid #000; border-bottom: 1px solid #000; padding: .6em 0; margin-bottom: 1.5em; font-size: .95em; }
