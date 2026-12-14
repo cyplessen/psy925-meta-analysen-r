@@ -1,0 +1,219 @@
+---
+title: "Extraction, effect sizes and risk of bias."
+subtitle: "Meta-Analysis in R · PSY.925 · Block 3 · 13 April 2027, Graz"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysis in R · Block 3 · Extraction, effect sizes and risk of bias"
+---
+
+```{r}
+source("../slides/_common.R")
+```
+
+## One study, three questionnaires, three effect sizes. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4
+arean <- pst[pst$study == "Arean, 1993" & pst$condition_arm2 == "wl", ]
+arean <- arean[order(arean$g), ]
+set_slide_par()
+par(mar = c(4.5, 8, 1, 3))
+row_position <- seq_len(nrow(arean))
+plot(arean$g, row_position, pch = 19, cex = 2, col = accent_colour,
+     xlim = c(0, 3.4), ylim = c(0.5, nrow(arean) + 0.5), yaxt = "n", ylab = "", xlab = "Hedges' g")
+segments(arean$g - 1.96 * arean$g_se, row_position, arean$g + 1.96 * arean$g_se, row_position,
+         col = accent_colour, lwd = 2)
+axis(2, at = row_position, labels = toupper(arean$instrument), tick = FALSE)
+text(arean$g, row_position, sprintf("%.2f", arean$g), pos = 3, offset = 0.9)
+```
+
+Which number goes into the meta-analysis?
+
+::: {.source}
+Figure 1 · Arean et al. (1993), problem-solving therapy vs. waiting list, with 95% confidence interval · Data: Metapsy
+:::
+
+::: {.notes}
+The same patients, the same treatment, three instruments. Depending on which one you take, the effect is 0.8 or 2.4. Ask the group what one could do. Answers come in part 3: a selection rule, combining, or keeping all and accounting for it in the model. What matters is that it is in the protocol beforehand.
+:::
+
+## Today
+
+1. **Extraction:** sheet, codebook, extracting in duplicate
+2. **Effect sizes:** Hedges' g and its standard error
+3. **Several effects per study**
+4. **Risk of bias:** RoB 2
+
+## {.divider}
+
+::: {.label}
+Part 1 of 4
+:::
+
+::: {.divider-title}
+Extraction
+:::
+
+Articles turn into a table.
+
+## The codebook describes every column so that two people code the same way.
+
+| Group | Examples | What for |
+|:--|:--|:--|
+| Identification | Study, comparison, outcome | Assign rows unambiguously |
+| Study characteristics | Format, target group, sessions | Moderators |
+| Effect data | Mean, SD, n per group | Effect size |
+| Outcome | Instrument, self-report or clinician-rated | Selection |
+| Risk of bias | Judgement per domain | Sensitivity analyses |
+
+Two people extract independently. R finds the discrepancies.
+
+::: {.notes}
+We use the Metapsy format: one row per comparison and outcome. The template extraction.csv is built that way. In the course book we compare two extractions in R.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 2 of 4
+:::
+
+::: {.divider-title}
+Effect sizes
+:::
+
+A common metric for different questionnaires.
+
+## Hedges' g is the group difference in standard deviations.
+
+::: {.tile}
+**g = J × (M₁ − M₂) / SD~pooled~**
+:::
+
+| | Therapy | Control |
+|:--|:--|:--|
+| BDI after treatment, M (SD) | 15.7 (6.9) | 21.2 (6.0) |
+| n | 19 | 20 |
+
+A difference of 5.5 points with an SD of about 6.5 gives **g = 0.83**.
+
+::: {.source}
+Arean et al. (1993) · J is the correction for small samples · Data: Metapsy
+:::
+
+::: {.notes}
+Do the calculation in your head: 21.2 minus 15.7 is 5.5. Divided by the pooled SD of about 6.5 gives 0.85, with the correction 0.83. Watch the sign: on the BDI low scores are good, we flip it so that positive always means advantage for therapy.
+:::
+
+## Small studies estimate imprecisely: the standard error. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.3
+group_sizes <- c(10, 20, 40, 80, 160, 320)
+standard_errors <- sapply(group_sizes, function(n) {
+  compute_hedges_g(15, 7, n, 20, 7, n)$g_se
+})
+set_slide_par()
+plot(group_sizes, standard_errors, type = "b", pch = 19, cex = 1.6, lwd = 2, col = accent_colour,
+     log = "x", xaxt = "n", ylim = c(0, 0.58),
+     xlab = "People per group", ylab = "Standard error of g")
+add_horizontal_grid()
+axis(1, at = group_sizes)
+text(group_sizes, standard_errors, sprintf("%.2f", standard_errors), pos = 3, offset = 0.8)
+```
+
+::: {.source}
+Figure 2 · Standard error of g for the same group difference (g ≈ 0.7) · Own illustration
+:::
+
+::: {.label}
+Live coding
+:::
+Course book, block 3: g by hand and with `escalc()` · 25 minutes
+
+::: {.notes}
+In block 4 the standard error determines the weight of each study. Four times as many people halve it. In the course book we compute g first with our own function, then with escalc, and check on simulated data that both are right.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 3 of 4
+:::
+
+::: {.divider-title}
+Several effects per study
+:::
+
+The same people must not count several times.
+
+## Three routes, fixed in the protocol.
+
+| Strategy | Procedure | Price |
+|:--|:--|:--|
+| Selection rule | One effect per study by fixed priority | Loses information |
+| Combining | Average the effects of a study into one | Needs an assumption about the correlation |
+| Three-level model | Keep all, model the dependence | More complex (block 5) |
+
+In the example, 14 of 32 studies have more than one effect size.
+
+::: {.notes}
+The answer to the opening question. None of the three is always right. What matters is that the choice is made before the results.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 4 of 4
+:::
+
+::: {.divider-title}
+Risk of bias
+:::
+
+Precise does not mean unbiased.
+
+## RoB 2: five domains, the overall judgement follows the weakest.
+
+| Domain | Question |
+|:--|:--|
+| 1 Randomisation | Allocated at random and concealed? |
+| 2 Deviations | Did knowing the allocation change the treatment? |
+| 3 Missing data | Are data missing, and is that related to the outcome? |
+| 4 Measurement | Did the assessors know the allocation? |
+| 5 Reported result | Does the report match the registered plan? |
+
+::: {.source}
+Sterne et al. (2019) · In detail: lecture Methoden der Psychotherapieforschung, session 9
+:::
+
+::: {.notes}
+Each domain has signalling questions whose answers lead by an algorithm to the judgement: low, some concerns, high. We will calibrate together on one study in a moment.
+:::
+
+## Hands-on
+
+::: {.label}
+Exercise · 75 minutes · in pairs
+:::
+
+1. **Calibrate RoB 2:** rate the same study independently, compare domain by domain (25 minutes)
+2. Adapt the **extraction sheet** and codebook to your question (25 minutes)
+3. **Pilot:** extract two studies in duplicate, compare in R, compute g (25 minutes)
+
+## Back to the three effect sizes
+
+::: {.big}
+Which number counts is decided by the protocol.
+:::
+
+Not by the result.
+
+## Until 27 April
+
+- Finish full-text screening, note reasons for exclusion
+- Extraction and RoB 2 judgements, in duplicate where possible
+- **Work package 2: extraction** due Monday, 10 May
+
+**Next block:** The simple mean of the effects is 0.63, the weighted one 0.44. Which is right?

@@ -1,0 +1,159 @@
+---
+title: "Presentations and next steps."
+subtitle: "Meta-Analysis in R · PSY.925 · Block 7 · 22 June 2027, Graz"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysis in R · Block 7 · Presentations and next steps"
+---
+
+## On 2 March you had a question.
+
+::: {.big}
+Today you show how far you have come with the answer.
+:::
+
+::: {.notes}
+A short welcome, then straight into the presentations. Remind everyone of the first slide of the semester: 480 dots and the question of what the answer is.
+:::
+
+## Today
+
+1. **Short presentations**, part 1 (13:10)
+2. **Short presentations**, part 2 (14:30)
+3. **Reporting, sharing, publishing** (15:15)
+4. **Next steps** and wrap-up (15:40)
+
+## Eight minutes of talk, four minutes of feedback.
+
+| Slide | Content |
+|:--|:--|
+| 1 | The question as PICOS |
+| 2 | The path to the studies: PRISMA numbers |
+| 3 | The main result: forest plot |
+| 4 | How robust? Heterogeneity, bias, sensitivity |
+| 5 | How much do you trust the result? |
+| 6 | Lessons learned: what was harder than expected? |
+
+::: {.notes}
+The order of the presentations was fixed in block 6. Keep an eye on the time: give a signal after eight minutes.
+:::
+
+## Feedback in three sentences.
+
+::: {.tile .accent}
+**What was clear to me …**
+:::
+
+::: {.tile}
+**What I could not follow …**
+:::
+
+::: {.tile}
+**Next, I would …**
+:::
+
+::: {.notes}
+Two people assigned in advance give feedback after each presentation in exactly this form. That keeps the feedback short and concrete.
+:::
+
+## {.divider}
+
+::: {.label}
+Parts 1 and 2 of 4
+:::
+
+::: {.divider-title}
+Your presentations
+:::
+
+## {.divider}
+
+::: {.label}
+Part 3 of 4
+:::
+
+::: {.divider-title}
+Reporting, sharing, publishing
+:::
+
+What you already have, and what is still missing.
+
+## You have already worked out most PRISMA items in the course.
+
+| PRISMA 2020 | In the course |
+|:--|:--|
+| Protocol, criteria, search | Work package 1 |
+| Selection, flow diagram | Screening numbers |
+| Extraction, risk of bias | Work package 2 |
+| Synthesis, heterogeneity, bias | Work package 3 |
+| Deviations from the protocol | Name them in the report |
+
+::: {.source}
+Page et al. (2021)
+:::
+
+::: {.notes}
+The checklist has 27 items. If you have the three work packages, you have the skeleton of a manuscript. Deviations from the protocol are normal, they just have to be in there.
+:::
+
+## Data, code and report belong published together.
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.tile .accent}
+**What**
+
+Extracted data with codebook.
+
+Scripts and Quarto report.
+
+`session_info.txt`
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.tile}
+**Where**
+
+Open Science Framework.
+
+GitHub archived at Zenodo.
+:::
+:::
+::::
+
+::: {.notes}
+The test: does run_all.R run for someone else? Then the analysis is reproducible, and others can use your data for updates.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 4 of 4
+:::
+
+::: {.divider-title}
+Next steps
+:::
+
+## From course project to chapter, protocol or manuscript.
+
+| Goal | Next step |
+|:--|:--|
+| Thesis chapter | Complete the search, a second person for screening and extraction |
+| Registered protocol | Submit to PROSPERO or OSF, before extraction of results |
+| Manuscript | Choose a target journal, PRISMA checklist, publish data and code |
+| Publication project | Agree on tasks and timeline in the team |
+
+## Final reflection due 6 July
+
+One to two pages:
+
+1. What can you do now that you could not do before?
+2. Which decision was the hardest?
+3. Where is the greatest weakness of your meta-analysis?
+4. Your next three steps
+
+::: {.notes}
+To close: thanks to everyone, a short feedback round on the course. What should stay, what should change?
+:::

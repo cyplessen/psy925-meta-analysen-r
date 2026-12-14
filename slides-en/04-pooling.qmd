@@ -1,0 +1,232 @@
+---
+title: "Pooling and heterogeneity."
+subtitle: "Meta-Analysis in R · PSY.925 · Block 4 · 27 April 2027, Graz"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysis in R · Block 4 · Pooling and heterogeneity"
+---
+
+```{r}
+source("../slides/_common.R")
+weights <- 1 / pst_study$vi
+simple_mean <- mean(pst_study$yi)
+weighted_mean <- sum(weights * pst_study$yi) / sum(weights)
+prediction <- predict(random_model)
+```
+
+## The same 32 studies, two means. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.4
+set_slide_par()
+plot(pst_study$yi, sqrt(pst_study$vi), pch = 19, col = adjustcolor(accent_colour, 0.6),
+     cex = 0.6 + 2.5 * sqrt(weights / max(weights)),
+     ylim = rev(range(sqrt(pst_study$vi))),
+     xlab = "Hedges' g", ylab = "Standard error (top = precise)")
+add_horizontal_grid()
+abline(v = simple_mean, lwd = 2, col = "grey40")
+abline(v = weighted_mean, lwd = 2, col = "#b3541e")
+label_height <- max(sqrt(pst_study$vi)) - 0.03
+text(simple_mean, label_height, sprintf("simple: %.2f", simple_mean), pos = 4, col = "grey40")
+text(weighted_mean, label_height, sprintf("weighted: %.2f", weighted_mean), pos = 2, col = "#b3541e")
+```
+
+Which one is right?
+
+::: {.source}
+Figure 1 · Problem-solving therapy for depression, dot size = weight · Data: Metapsy
+:::
+
+::: {.notes}
+Each dot is a study, large dots are precise studies. The simple mean treats all alike, the weighted one gives the precise ones more weight. The difference is large. Ask: why? You can see it: the small studies at the bottom have the large effects. The answer to "which one is right" is: neither of them entirely, and that is today's topic.
+:::
+
+## Today
+
+1. **Weighting:** precise studies count more
+2. **Two models:** fixed-effect and random-effects
+3. **The forest plot**
+4. **Heterogeneity:** τ, I², prediction interval
+
+## {.divider}
+
+::: {.label}
+Parts 1 and 2 of 4
+:::
+
+::: {.divider-title}
+Weighting and choosing a model
+:::
+
+What are we actually estimating: one effect or the mean of many?
+
+## The model decides what the pooled effect means.
+
+| | Fixed-effect | Random-effects |
+|:--|:--|:--|
+| Assumption | One common true effect | Each study has its own true effect |
+| Variation | Chance only | Chance plus real differences (τ²) |
+| Weight | 1 / vᵢ | 1 / (vᵢ + τ²) |
+| Estimates | the one effect | the mean effect |
+
+Psychotherapy trials differ in patients, format and control: **random-effects**.
+
+::: {.notes}
+In the random-effects model tau squared is added to every variance. This makes the weights more similar, small studies count relatively more. That is why the random-effects estimate lies between the simple and the weighted mean.
+:::
+
+## The random-effects model lies between the two means.
+
+::: {.big}
+g = `r sprintf("%.2f", coef(random_model))` [`r sprintf("%.2f", random_model$ci.lb)`, `r sprintf("%.2f", random_model$ci.ub)`]
+:::
+
+```r
+rma(yi, vi, data = pst_study, method = "REML", test = "knha")
+```
+
+Two forks in one line: the τ² estimator (`method`) and the Hartung-Knapp adjustment (`test`).
+
+::: {.label}
+Live coding
+:::
+Course book, block 4: weighting by hand, then `rma()` · 30 minutes
+
+::: {.notes}
+This is the answer to the opening question. In the course book we first compute the weighted mean by hand, then the model, and compare three estimators for tau squared.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 3 of 4
+:::
+
+::: {.divider-title}
+The forest plot
+:::
+
+All studies in one figure.
+
+## The forest plot shows each study, its weight and the pooled effect. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.9
+# Simplified forest plot without study names: on the slide the overall
+# picture counts. forest() draws the complete plot in the course book.
+sorted_studies <- pst_study[order(pst_study$yi), ]
+study_position <- rev(seq_len(nrow(sorted_studies))) + 2
+study_lower <- sorted_studies$yi - 1.96 * sqrt(sorted_studies$vi)
+study_upper <- sorted_studies$yi + 1.96 * sqrt(sorted_studies$vi)
+study_weight <- 1 / (sorted_studies$vi + random_model$tau2)
+
+set_slide_par()
+par(mar = c(4.5, 9, 0.5, 1))
+plot(NULL, xlim = c(-1, 3.2), ylim = c(0, max(study_position) + 0.5), yaxt = "n", ylab = "",
+     xlab = "Hedges' g (positive = advantage for PST)")
+abline(v = 0, lty = 2, col = "grey40")
+segments(study_lower, study_position, study_upper, study_position, col = "grey55")
+points(sorted_studies$yi, study_position, pch = 15, col = "grey20",
+       cex = 0.5 + 1.2 * sqrt(study_weight / max(study_weight)))
+# Prediction interval as a line, pooled effect as a diamond on top
+segments(prediction$pi.lb, 0.6, prediction$pi.ub, 0.6, col = "#b3541e", lwd = 2)
+polygon(c(random_model$ci.lb, coef(random_model), random_model$ci.ub, coef(random_model)),
+        c(0.6, 1.2, 0.6, 0), col = accent_colour, border = NA)
+axis(2, at = c(mean(study_position), 0.6), labels = c("32 studies", "pooled"), tick = FALSE)
+text(prediction$pi.ub, 0.6, "prediction interval", pos = 4, col = "#b3541e", cex = 0.8)
+```
+
+::: {.source}
+Figure 2 · 32 studies of problem-solving therapy with 95% CI, square size = weight · Data: Metapsy
+:::
+
+::: {.notes}
+Read from the bottom: the diamond is the pooled effect, its width the confidence interval, the orange line the prediction interval. Above it the studies: the size of the square is the weight. You see at once how much the studies vary.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 4 of 4
+:::
+
+::: {.divider-title}
+Heterogeneity
+:::
+
+How different are the true effects?
+
+## The confidence interval describes the mean, the prediction interval describes practice. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 3.6
+set_slide_par()
+par(mar = c(4.5, 12, 1, 1))
+plot(NULL, xlim = c(-0.6, 2.4), ylim = c(0.5, 2.5), yaxt = "n", ylab = "", xlab = "Hedges' g")
+abline(v = 0, lty = 2, col = "grey40")
+segments(prediction$ci.lb, 2, prediction$ci.ub, 2, lwd = 8, col = accent_colour)
+segments(prediction$pi.lb, 1, prediction$pi.ub, 1, lwd = 8, col = "#b3541e")
+points(rep(coef(random_model), 2), c(2, 1), pch = 19, cex = 1.6)
+axis(2, at = c(2, 1), labels = c("Confidence interval", "Prediction interval"), tick = FALSE)
+text(prediction$ci.ub, 2, sprintf("%.2f to %.2f", prediction$ci.lb, prediction$ci.ub), pos = 4)
+text(prediction$pi.ub, 1, sprintf("%.2f to %.2f", prediction$pi.lb, prediction$pi.ub), pos = 4)
+```
+
+τ = `r sprintf("%.2f", sqrt(random_model$tau2))` · I² = `r round(random_model$I2)`%
+
+::: {.source}
+Figure 3 · Problem-solving therapy for depression, random-effects model · Data: Metapsy
+:::
+
+::: {.notes}
+The mean effect is known quite precisely. But the true effect in a new setting can lie anywhere between slightly negative and very large. For practitioners the lower interval is often the more important information. I squared only says what share of the variation is real, not how large it is; that is what tau is for.
+:::
+
+## Vote
+
+::: {.label}
+Vote · 2 minutes · alone, then plenary
+:::
+
+g = 0.50, 95% CI [0.40, 0.60], I² = 85%. What is correct?
+
+A. 85% of the studies show a significant effect.
+
+B. The true effects probably differ a lot; how much, I² alone does not say.
+
+C. The effect is uncertain because I² is high.
+
+D. A new study will lie between 0.40 and 0.60 with 95% probability.
+
+::: {.notes}
+B is correct. A: I squared is a share of variance, not a number of studies. C: the confidence interval is narrow, so the mean is well estimated. D: that would be the prediction interval, and it would be much wider here. The answer is also in the course book.
+:::
+
+## Hands-on
+
+::: {.label}
+Exercise · 75 minutes · alone, peer feedback in pairs
+:::
+
+1. Read in your own data, compute effect sizes, combine them per study
+2. Random-effects model and forest plot in the report
+3. Check outliers and leave-one-out
+4. Peer feedback: does someone else understand your forest plot without explanation?
+
+## Back to the two means
+
+::: {.big}
+The large studies show smaller effects.
+:::
+
+Why, and what that means for the result, is the topic of the next block.
+
+## Until 11 May (online)
+
+- **Work package 2: extraction** due Monday, 10 May
+- Main analysis in the report: model, forest plot, heterogeneity, outliers
+- Moderators from the protocol: have the variables for them been extracted?
+
+**Next block:** With all studies g = 0.57. With only the methodologically best: 0.29. What now?

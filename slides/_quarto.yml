@@ -20,6 +20,10 @@ format:
     embed-resources: false
     fig-align: center
     fig-dpi: 150
+    # Sprachumschalter: derselbe Foliensatz auf Englisch
+    include-in-header:
+      text: '<meta name="lang-toggle-prefix" content="../en/slides/">'
+    include-after-body: ../styles/lang-toggle.html
 
 execute:
   echo: false

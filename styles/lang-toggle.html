@@ -17,5 +17,17 @@ document.addEventListener("DOMContentLoaded", function () {
     ? '<a href="' + other_url + '" lang="de">Deutsch</a> | <span class="current">English</span>'
     : '<span class="current">Deutsch</span> | <a href="' + other_url + '" lang="en">English</a>';
   document.body.appendChild(box);
+
+  // Beim Klick an derselben Stelle weiterlesen. In den Folien heißen die
+  // Anker in jeder Sprache anders (sie entstehen aus dem Folientitel),
+  // deshalb übergeben wir dort die Foliennummer statt des Ankers.
+  box.querySelector("a").addEventListener("click", function () {
+    var position = window.location.hash;
+    if (window.Reveal && window.Reveal.getIndices) {
+      var indices = window.Reveal.getIndices();
+      position = "#/" + indices.h + (indices.v ? "/" + indices.v : "");
+    }
+    this.href = prefix_tag.content + file_name + position;
+  });
 });
 </script>

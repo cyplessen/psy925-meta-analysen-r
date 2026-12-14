@@ -1,0 +1,219 @@
+---
+title: "Network and multiverse meta-analysis."
+subtitle: "Meta-Analysis in R · PSY.925 · Block 6 · 8 June 2027, online"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysis in R · Block 6 · Network and multiverse meta-analysis"
+---
+
+```{r}
+source("../slides/_common.R")
+multiverse_results <- run_multiverse(pst_study, build_specification_grid())
+sorted_results <- multiverse_results[order(multiverse_results$g), ]
+rank_position <- seq_len(nrow(sorted_results))
+correction_colour <- ifelse(sorted_results$bias_correction == "none", accent_colour, "#b3541e")
+
+#' Draw the specification curve, optionally with highlighted specifications
+#'
+#' @param highlight Logical vector: which specifications are coloured.
+#'   The others are drawn in grey.
+plot_specification_curve <- function(highlight = rep(TRUE, nrow(sorted_results))) {
+  point_colour <- ifelse(highlight, correction_colour, "grey85")
+  set_slide_par()
+  plot(rank_position, sorted_results$g, pch = 19, col = point_colour,
+       ylim = range(c(sorted_results$ci_lower, sorted_results$ci_upper)),
+       xlab = "Specifications, sorted by effect size", ylab = "Hedges' g")
+  add_horizontal_grid()
+  segments(rank_position, sorted_results$ci_lower, rank_position, sorted_results$ci_upper,
+           col = point_colour, lwd = 2)
+  points(rank_position, sorted_results$g, pch = 19, col = point_colour)
+  abline(h = 0, lty = 2, col = "grey40")
+}
+```
+
+## The same 32 studies, 36 defensible analyses. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.5
+plot_specification_curve(highlight = rep(FALSE, nrow(sorted_results)))
+points(rank_position, sorted_results$g, pch = 19, col = "grey30")
+text(36, max(sorted_results$g), sprintf("%.2f", max(sorted_results$g)), pos = 3, offset = 0.9)
+text(1, min(sorted_results$g), sprintf("%.2f", min(sorted_results$g)), pos = 1, offset = 0.9)
+```
+
+Which one is the right one?
+
+::: {.source}
+Figure 1 · Problem-solving therapy for depression, each analysis with 95% CI · Data: Metapsy
+:::
+
+::: {.notes}
+Each dot is a complete meta-analysis of the same studies, only with different decisions, each of them defensible. The effects range from slightly negative to 0.57. Ask in the chat: which one would you write in your abstract? The answer comes in the second part.
+:::
+
+## Today
+
+1. **Network meta-analysis:** comparing many treatments at once
+2. **Multiverse meta-analysis:** computing all defensible analyses
+
+## {.divider}
+
+::: {.label}
+Part 1 of 2
+:::
+
+::: {.divider-title}
+Network meta-analysis
+:::
+
+Comparing what was never compared directly.
+
+## An indirect comparison goes through a shared comparator.
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.tile}
+**Direct**
+
+CBT versus PST in the same study.
+
+Rare.
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.tile .accent}
+**Indirect**
+
+(CBT versus waiting list) minus (PST versus waiting list).
+
+The uncertainties add up.
+:::
+:::
+::::
+
+::: {.notes}
+Network meta-analysis does this for all treatments at the same time and combines direct and indirect evidence. In the course book we first compute one indirect comparison by hand, then the whole network.
+:::
+
+## Three questions to ask of every network.
+
+| | Question | If not |
+|:--|:--|:--|
+| **Transitivity** | Are the studies of the different comparisons similar? | The indirect comparison is biased |
+| **Consistency** | Do direct and indirect evidence agree? | The network cannot be trusted |
+| **Ranking** | How certain is the order? | It looks more clear-cut than the data are |
+
+::: {.label}
+Live coding
+:::
+Course book, block 6, part 1: building and fitting the network · 25 minutes
+
+::: {.source}
+Salanti (2012) · In detail: lecture Methoden der Psychotherapieforschung, session 10
+:::
+
+::: {.notes}
+Our course network has no direct comparisons between therapies. It shows the principle but does not replace a real network meta-analysis. For your project you take the package netmeta; the code is in the course book.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 2 of 2
+:::
+
+::: {.divider-title}
+Multiverse meta-analysis
+:::
+
+Not choosing one path, but showing them all.
+
+## Four decisions give 36 analyses.
+
+| Factor | Levels | |
+|:--|:--|:--|
+| Risk of bias | all · at least 3 of 4 · all 4 criteria | 3 |
+| Outliers | keep · remove | 2 |
+| τ² estimator | REML · DL · PM | 3 |
+| Bias correction | none · PET-PEESE | 2 |
+
+3 × 2 × 3 × 2 = **36 specifications**
+
+::: {.notes}
+These are the forks we marked in the code in blocks 3 to 5. Each level is defensible in itself. The grid is nothing other than all combinations.
+:::
+
+## The τ² estimator changes almost nothing. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.6
+plot_specification_curve(highlight = rep(FALSE, nrow(sorted_results)))
+estimator_colour <- c(REML = accent_colour, DL = "#b3541e", PM = "#4c5c96")[sorted_results$tau_estimator]
+points(rank_position, sorted_results$g, pch = 19, col = estimator_colour)
+text(c(4, 4, 4), c(0.72, 0.62, 0.52), c("REML", "DL", "PM"),
+     col = c(accent_colour, "#b3541e", "#4c5c96"), pos = 4)
+```
+
+::: {.source}
+Figure 2 · The same curve, colour = τ² estimator: the three estimators sit right next to each other
+:::
+
+::: {.notes}
+First step of the answer. The dots come in groups of three: the three estimators give practically the same result. There is no need to argue about this decision here.
+:::
+
+## The bias correction drives the result. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.6
+plot_specification_curve()
+text(29, -0.15, "no correction", col = accent_colour)
+text(9, 0.62, "PET-PEESE", col = "#b3541e")
+```
+
+::: {.source}
+Figure 3 · The same curve, colour = bias correction · Data: Metapsy
+:::
+
+::: {.notes}
+Second step. All corrected analyses are on the left and include zero, all uncorrected ones on the right. Among the uncorrected ones, risk of bias makes the difference between 0.28 and 0.57. This is the actual result: we now know what the answer hinges on.
+:::
+
+## Hands-on in breakout rooms
+
+::: {.label}
+Exercise · 75 minutes · alone or in the team
+:::
+
+**Multiverse:** Write down the three to five hardest decisions of your project as factors, adapt `R/multiverse.R`, draw the specification curve.
+
+**Network:** With more than two treatments, draw the network and fit it locally with `netmeta`.
+
+**Everyone, last 20 minutes:** `run_all.R` in a fresh R session. Does everything run?
+
+## Back to the 36 analyses
+
+::: {.big}
+There is no right one.
+:::
+
+There is a range, and there are the decisions it hinges on. Both belong in the report.
+
+::: {.source}
+Voracek et al. (2019) · Plessen et al. (2023)
+:::
+
+::: {.notes}
+Important as a limit: the median across all specifications is not a better estimator. Not all specifications are equally well justified. The multiverse shows robustness, not truth.
+:::
+
+## Until 22 June (Graz)
+
+- **Work package 3: analysis in R** due Monday, 21 June
+- Short presentation: 8 minutes, six slides (structure in the course book, block 7)
+
+**Last block:** You present what you have built.

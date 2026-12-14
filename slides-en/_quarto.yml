@@ -1,0 +1,33 @@
+# English slide decks. Same file names as the German decks in ../slides/,
+# and the same design (slides.scss) and figure setup (_common.R) from there.
+project:
+  type: default
+  output-dir: _slides
+
+lang: en
+
+format:
+  revealjs:
+    theme: [default, ../slides/slides.scss]
+    width: 1280
+    height: 720
+    margin: 0.08
+    slide-number: c/t
+    transition: none
+    center: false
+    controls: false
+    progress: true
+    hash: true
+    menu: false
+    embed-resources: false
+    fig-align: center
+    fig-dpi: 150
+    # Language toggle: the same deck in German
+    include-in-header:
+      text: '<meta name="lang-toggle-prefix" content="../../slides/">'
+    include-after-body: ../styles/lang-toggle.html
+
+execute:
+  echo: false
+  warning: false
+  message: false

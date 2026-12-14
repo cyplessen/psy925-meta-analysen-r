@@ -1,0 +1,261 @@
+---
+title: "Getting started and introduction to R."
+subtitle: "Meta-Analysis in R · PSY.925 · Block 1 · 2 March 2027, Graz"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysis in R · Block 1 · Getting started and introduction to R"
+---
+
+```{r}
+source("../slides/_common.R")
+```
+
+## 480 studies on the same question. What is the answer? {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.6
+study_effects <- depression[!duplicated(depression$study), ]
+set_slide_par()
+set.seed(1)
+plot(
+  study_effects$g, jitter(rep(0, nrow(study_effects)), amount = 0.35),
+  pch = 19, col = adjustcolor(accent_colour, 0.35), cex = 0.9,
+  yaxt = "n", ylab = "", ylim = c(-0.6, 0.6),
+  xlab = "Hedges' g (positive = less depression in the therapy group)"
+)
+abline(v = 0, lty = 2, col = "grey40")
+text(0, 0.56, "no effect", pos = 4, col = "grey40", cex = 0.8)
+```
+
+::: {.source}
+Figure 1 · One dot per study: psychotherapy vs. control for depression · Data: Metapsy (doi.org/10.5281/zenodo.7254845)
+:::
+
+::: {.notes}
+This is the opening. Each dot is a randomised trial of psychotherapy for depression, 480 in total. The effects range from slightly negative to above 5. Ask the group: if a patient asks you how well psychotherapy works, what do you answer with this picture? This is exactly the question a meta-analysis answers, and by the end of the semester you can answer it for your own research question.
+:::
+
+## Today
+
+1. **The course:** goal, two tracks, schedule
+2. **What is a meta-analysis?**
+3. **Introduction to R** in the course book
+4. **Your question:** PICOS
+
+::: {.muted}
+Course book: cyplessen.github.io/psy925-meta-analysen-r/en
+:::
+
+::: {.notes}
+Four parts. The input is short, most of the time you work yourselves: first in the course book with R, then on your own research question.
+:::
+
+## At the end you have your own reproducible meta-analysis.
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.tile .accent}
+**(a) Own project**
+
+You bring your own research question.
+
+Result: protocol, extraction sheet, working analysis pipeline.
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.tile}
+**(b) Publication project**
+
+In a team, with the Metapsy database.
+
+Co-authorship given a sufficient contribution.
+:::
+:::
+::::
+
+::: {.notes}
+Two tracks through the course. Decide by the next block. If you have your own question for a master's thesis or dissertation, take track a. If you have none or would like to publish, join the team.
+:::
+
+## Seven blocks, one path
+
+| Block | Date | Place | Topic |
+|:--|:--|:--|:--|
+| **1** | **2 March** | **Graz** | **Getting started and introduction to R** |
+| 2 | 16 March | Graz | Protocol, search, screening |
+| 3 | 13 April | Graz | Extraction, effect sizes, risk of bias |
+| 4 | 27 April | Graz | Pooling and heterogeneity |
+| 5 | 11 May | online | Moderators and publication bias |
+| 6 | 8 June | online | Network and multiverse meta-analysis |
+| 7 | 22 June | Graz | Presentations |
+
+::: {.notes}
+Each block is one step of your meta-analysis. Between the blocks you keep working on the project; you hand in three work packages: protocol, extraction, analysis. No exam.
+:::
+
+## Every block: short input, long working phase
+
+| Time | Part |
+|:--|:--|
+| 13:00 | Project round: what went well, what was hard? |
+| 13:20 | Input |
+| 13:50 | Live coding in the course book |
+| 14:30 | Hands-on work on your own project |
+| 15:45 | Questions and work package |
+
+::: {.notes}
+The project round at the start is important: everyone reports in two minutes. That way you learn from each other's problems.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 2 of 4
+:::
+
+::: {.divider-title}
+What is a meta-analysis?
+:::
+
+Many studies turn into one estimate.
+
+## A meta-analysis combines the effects of many studies, weighted. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.8
+set_slide_par()
+par(mar = c(4.5, 1, 1, 1))
+example_studies <- pst_study[order(pst_study$vi)[c(1, 4, 9, 14, 20, 27)], ]
+example_model <- rma(yi, vi, data = example_studies, slab = study)
+forest(example_model, header = c("Study", "g [95% CI]"), xlab = "Hedges' g", cex = 1.1,
+       mlab = "Pooled effect")
+```
+
+::: {.source}
+Figure 2 · Six studies of problem-solving therapy as an example · Data: Metapsy
+:::
+
+::: {.notes}
+This is what the result looks like: a forest plot. Each row is a study with its effect and its uncertainty, at the bottom the diamond with the pooled effect. Large, precise studies get more weight. What is behind each element you will learn by block 5.
+:::
+
+## The systematic review provides the studies, the meta-analysis does the calculations.
+
+| | Systematic review | Meta-analysis |
+|:--|:--|:--|
+| What | Literature review by fixed, transparent rules | Statistical summary of the effect sizes |
+| Result | Complete, appraised list of studies | Pooled effect, heterogeneity, moderators |
+
+::: {.notes}
+The two belong together. A meta-analysis without a systematic search computes with a biased selection. That is why we start with protocol and search in block 2 and only start computing in block 4.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 3 of 4
+:::
+
+::: {.divider-title}
+Introduction to R
+:::
+
+In the course book, right in the browser.
+
+## Everything runs in the browser. For your project you work locally.
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.tile .accent}
+**Course book**
+
+Click Run Code, change, try out.
+
+No installation.
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.tile}
+**Your machine**
+
+R, RStudio or Positron, Quarto.
+
+Project template from Appendix B.
+:::
+:::
+::::
+
+::: {.label}
+Live coding
+:::
+Course book, block 1, section 1.2 · 30 minutes
+
+::: {.notes}
+Now open the course book, chapter 1. We go through the introduction to R together: objects, vectors, reading in data, subsets. If you already know R, help your neighbour.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 4 of 4
+:::
+
+::: {.divider-title}
+Your question
+:::
+
+PICOS turns a topic into a question that can be tested.
+
+## Each PICOS element later becomes an inclusion criterion.
+
+| | Meaning | In the example |
+|:--|:--|:--|
+| **P**opulation | Who? | Adults with depression |
+| **I**ntervention | What? | Problem-solving therapy |
+| **C**omparison | Compared with what? | Waiting list, care as usual, other control |
+| **O**utcome | What is measured? | Depressive symptoms at the end of treatment |
+| **S**tudy design | Which studies? | Randomised controlled trials |
+
+::: {.notes}
+This is our running example for the whole semester: problem-solving therapy for depression. 32 studies, small enough to see every step. You will phrase your own question in the same scheme in a moment.
+:::
+
+## Hands-on
+
+::: {.label}
+Exercise · 60 minutes · alone, then in pairs
+:::
+
+1. Download the project template, open it, render `protocol.qmd`
+2. Enter your question as a PICOS table
+3. Trial search in PubMed: how many hits, is there already a review?
+4. Peer feedback: would two people include the same study in the same way?
+
+::: {.notes}
+For track b: look at the databases on metapsy.org and collect two or three questions in the team that could be answered with them.
+:::
+
+## Back to the 480 studies
+
+::: {.big}
+The answer is not a single number.
+:::
+
+It consists of a pooled effect, its uncertainty, the variation between studies and an assessment of how much the whole can be trusted.
+
+::: {.notes}
+This closes the circle to the opening. By the end of the semester you can deliver all four parts of this answer for your own question.
+:::
+
+## Until 16 March
+
+- Settle on the research question, as PICOS in the protocol
+- Document the trial search
+- Install R locally (course book, Appendix A)
+
+**Next block:** How do you find all studies on a question, and how do you know you have not missed any?

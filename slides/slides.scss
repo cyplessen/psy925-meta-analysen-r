@@ -61,3 +61,8 @@ $accent: #6bdcc5;
 .reveal table td { border-bottom: 0.5px solid #999; }
 .reveal .tile { background: #f4f4f4; padding: 16px 22px; }
 .reveal .tile.accent { background: $accent; }
+
+// Sprachumschalter (styles/lang-toggle.html): klein, oben rechts in der Kopfzeile.
+.lang-toggle { position: fixed; top: 8px; right: 4%; z-index: 40; font-size: 13px; font-family: "Helvetica Neue", Arial, sans-serif; background: #fff; padding: 0 0 0 8px; }
+.lang-toggle a { color: #1a7f6e; text-decoration: none; }
+.lang-toggle .current { font-weight: 700; }

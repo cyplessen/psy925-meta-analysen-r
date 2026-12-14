@@ -1,0 +1,222 @@
+---
+title: "Protocol, search and screening."
+subtitle: "Meta-Analysis in R · PSY.925 · Block 2 · 16 March 2027, Graz"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysis in R · Block 2 · Protocol, search and screening"
+---
+
+```{r}
+source("../slides/_common.R")
+```
+
+## Two people screen the same 20 abstracts.
+
+::: {.big}
+85% agreement.
+:::
+
+Is that enough?
+
+::: {.notes}
+Take a vote: who thinks 85 percent is good enough? The answer comes in part 3. The point: a number that sounds good can mislead when most abstracts are excluded anyway.
+:::
+
+## Today
+
+1. **The protocol:** fix in advance what you will do
+2. **The search:** one block per PICOS element
+3. **Screening:** in pairs, with calibration
+4. **PRISMA:** document the path
+
+## {.divider}
+
+::: {.label}
+Part 1 of 4
+:::
+
+::: {.divider-title}
+The protocol
+:::
+
+Making decisions before you know the results.
+
+## The protocol is registered before the search begins.
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.tile .accent}
+**Why?**
+
+Every meta-analysis has many points at which one could decide differently. If you decide only after seeing the data, you push the result, even without intending to.
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.tile}
+**Where?**
+
+PROSPERO for health-related reviews.
+
+OSF Registries for all questions.
+:::
+:::
+::::
+
+::: {.notes}
+The protocol is your work package 1. The template protocol.qmd follows the PRISMA-P checklist. Deviations are allowed later, but they are named and justified.
+:::
+
+## PICOS turns into criteria that two people apply in the same way.
+
+| Element | Inclusion | Exclusion |
+|:--|:--|:--|
+| Population | Adults with depression | Bipolar disorder, psychosis |
+| Intervention | Problem-solving therapy, any format | Combination with medication in one arm |
+| Comparison | Waiting list, care as usual, other control | Active psychotherapy |
+| Outcome | Depressive symptoms, validated instrument | Follow-up only |
+| Study design | RCT | Not randomised |
+
+::: {.notes}
+The test for every criterion: would two people independently judge the same study in the same way? If not, the criterion is too vague.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 2 of 4
+:::
+
+::: {.divider-title}
+The search
+:::
+
+Finding everything that meets the criteria.
+
+## Synonyms with OR, elements with AND.
+
+::: {.tile}
+(depress\* OR dysthymi\* OR "mood disorder\*")
+
+**AND** ("problem solving" OR "problem-solving" OR PST)
+
+**AND** (random\* OR "controlled trial" OR RCT)
+:::
+
+At least three databases: PubMed, PsycINFO, CENTRAL. For each: date, search string, number of hits.
+
+::: {.label}
+Live coding
+:::
+Course book, block 2: building the search string in R · 15 minutes
+
+::: {.notes}
+Three blocks are usually enough: population, intervention, design. Outcome and comparison restrict too much, because abstracts often do not mention them. In the course book we build the string from lists of terms in R, so that it is documented and easy to change.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 3 of 4
+:::
+
+::: {.divider-title}
+Screening
+:::
+
+In pairs, independently, only after a calibration.
+
+## With 85% raw agreement, Cohen's κ is 0.66 here. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.2
+screener_a <- c(1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0)
+screener_b <- c(1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1)
+agreement <- screener_a == screener_b
+
+set_slide_par()
+par(mar = c(4.5, 9, 1, 1))
+plot(NULL, xlim = c(0.5, 20.5), ylim = c(0.5, 2.5), xaxt = "n", yaxt = "n",
+     xlab = "Abstract 1 to 20", ylab = "")
+axis(2, at = c(2, 1), labels = c("Person A", "Person B"), tick = FALSE)
+point_colour <- ifelse(agreement, muted_colour, "#b3541e")
+points(1:20, rep(2, 20), pch = ifelse(screener_a == 1, 19, 1), cex = 2.4, col = point_colour, lwd = 2)
+points(1:20, rep(1, 20), pch = ifelse(screener_b == 1, 19, 1), cex = 2.4, col = point_colour, lwd = 2)
+text(which(!agreement), 1.5, "≠", col = "#b3541e", cex = 1.4)
+```
+
+::: {.source}
+Figure 1 · Filled = include, empty = exclude, orange = disagreement · Own illustration, fictitious data
+:::
+
+::: {.notes}
+The answer to the opening. The two agree in 17 of 20 cases. But because both exclude most abstracts, they would often agree by chance alone. Kappa corrects for that and is 0.66. Rule of thumb: sufficient from 0.60, very good from 0.80. If kappa is below that, the criteria are usually unclear.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 4 of 4
+:::
+
+::: {.divider-title}
+PRISMA
+:::
+
+Every study that drops out has a documented reason.
+
+## The flow diagram shows where the hits went. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.4
+prisma_counts <- c(2480, 1712, 96, 32)
+prisma_labels <- c("Records", "without duplicates", "after title/abstract", "included")
+set_slide_par()
+par(mar = c(4.5, 10, 1, 4))
+plot(prisma_counts, 4:1, pch = 19, cex = 2, col = accent_colour, log = "x",
+     yaxt = "n", ylab = "", xlab = "Number of studies (logarithmic axis)", xlim = c(20, 4000))
+segments(20, 4:1, prisma_counts, 4:1, col = "grey80", lwd = 2)
+points(prisma_counts, 4:1, pch = 19, cex = 2, col = accent_colour)
+axis(2, at = 4:1, labels = prisma_labels, tick = FALSE)
+text(prisma_counts, 4:1, format(prisma_counts, big.mark = ","), pos = 4, offset = 1)
+```
+
+::: {.source}
+Figure 2 · Example numbers for a PRISMA 2020 flow diagram · Own illustration, fictitious data
+:::
+
+::: {.notes}
+Keep track of these numbers from the start. For exclusions at full text the reason is part of it. You make the finished diagram with the PRISMA Shiny app.
+:::
+
+## Hands-on
+
+::: {.label}
+Exercise · 75 minutes · in pairs
+:::
+
+1. Derive criteria from PICOS and enter them in the protocol
+2. Build the search string and test it in PubMed: does it find the studies you already know?
+3. Calibration: swap 20 abstracts each, screen independently, compute κ
+
+::: {.notes}
+Track b: settle on the shared question, write the protocol, check which Metapsy studies meet the criteria.
+:::
+
+## Back to the 85%
+
+::: {.big}
+You measure agreement before you screen 2000 abstracts.
+:::
+
+The calibration shows whether the criteria are clear. If they are not, they are sharpened and checked once more.
+
+## Until 13 April (four weeks)
+
+- **Work package 1: protocol** due Monday, 12 April
+- Search in all databases, remove duplicates
+- Finish title and abstract screening
+
+**Next block:** A study reports three questionnaires. Which number goes into the meta-analysis?

@@ -1,0 +1,196 @@
+---
+title: "Moderators, publication bias and confidence in the evidence."
+subtitle: "Meta-Analysis in R · PSY.925 · Block 5 · 11 May 2027, online"
+author: "Constantin Yves Plessen"
+footer: "PSY.925 Meta-Analysis in R · Block 5 · Moderators and publication bias"
+---
+
+```{r}
+source("../slides/_common.R")
+low_risk_model <- rma(yi, vi, data = pst_study, subset = rob == 4, method = "REML", test = "knha")
+pet_model <- rma(yi, vi, mods = ~ sqrt(vi), data = pst_study, test = "knha")
+peese_model <- rma(yi, vi, mods = ~ vi, data = pst_study, test = "knha")
+trimfill_model <- trimfill(rma(yi, vi, data = pst_study))
+selection_model <- selmodel(rma(yi, vi, data = pst_study, method = "ML"), type = "stepfun", steps = 0.025)
+```
+
+## All studies or only the methodologically best? {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 3.4
+set_slide_par()
+par(mar = c(4.5, 15, 1, 1))
+hook_estimates <- c(coef(random_model), coef(low_risk_model))
+hook_lower <- c(random_model$ci.lb, low_risk_model$ci.lb)
+hook_upper <- c(random_model$ci.ub, low_risk_model$ci.ub)
+plot(hook_estimates, 2:1, pch = 19, cex = 2, col = c("grey40", accent_colour),
+     xlim = c(-0.1, 1), ylim = c(0.5, 2.5), yaxt = "n", ylab = "", xlab = "Hedges' g")
+abline(v = 0, lty = 2, col = "grey40")
+segments(hook_lower, 2:1, hook_upper, 2:1, lwd = 3, col = c("grey40", accent_colour))
+axis(2, at = 2:1, tick = FALSE,
+     labels = c(sprintf("all studies (k = %d)", random_model$k),
+                sprintf("low risk of bias (k = %d)", low_risk_model$k)))
+text(hook_estimates, 2:1, sprintf("%.2f", hook_estimates), pos = 3, offset = 0.9)
+```
+
+The same data set. The effect halves.
+
+::: {.source}
+Figure 1 · Problem-solving therapy for depression, random-effects model with 95% CI · Data: Metapsy
+:::
+
+::: {.notes}
+This is the opening. Only 10 of the 32 studies meet all four quality criteria, and their effect is about half as large. Ask in the chat: which number would you report? Today is about where such differences come from and how to deal with them honestly.
+:::
+
+## Today
+
+1. **Moderators:** subgroups and meta-regression
+2. **Several effects per study:** three-level model
+3. **Small-study effects** and publication bias
+4. **GRADE:** how much do we trust the result?
+
+::: {.muted}
+Online block: live coding in the course book, hands-on in breakout rooms.
+:::
+
+## {.divider}
+
+::: {.label}
+Parts 1 and 2 of 4
+:::
+
+::: {.divider-title}
+Explaining differences
+:::
+
+Subgroups, meta-regression, three-level model.
+
+## Subgroup analyses need four rules.
+
+1. **Fix them in advance**, in the protocol
+2. **Enough studies** per group, about five or more
+3. **Test the difference**, not just the groups one by one
+4. **Do not interpret causally:** studies differ in many things at once
+
+::: {.label}
+Live coding
+:::
+Course book, block 5: control condition as a moderator, year of publication, three-level model · 25 minutes
+
+::: {.notes}
+In the example the effects do not differ significantly by control condition, but with 8 to 13 studies per group the power is low. The three-level model is the alternative to combining from block 4: all 53 effects are kept.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 3 of 4
+:::
+
+::: {.divider-title}
+Small-study effects
+:::
+
+Are studies missing?
+
+## In the funnel plot the small studies without an effect are missing at the lower left. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.8
+set_slide_par()
+funnel(random_model, xlab = "Hedges' g", ylab = "Standard error", col = accent_colour, back = "grey96",
+       ylim = c(0, 0.65), steps = 6, digits = c(1, 2))
+```
+
+::: {.source}
+Figure 2 · Funnel plot, 32 studies of problem-solving therapy · Data: Metapsy
+:::
+
+::: {.notes}
+Without bias the funnel would be symmetric. Here the small studies are almost all on the right. Publication bias is one possible cause, but not the only one: small studies often also have different populations and weaker methods. That is why we speak more cautiously of small-study effects.
+:::
+
+## Four correction methods, four different answers. {.smaller}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.3
+bias_estimates <- c(
+  "uncorrected" = coef(random_model)[[1]],
+  "Selection model" = as.numeric(selection_model$beta[1]),
+  "Trim-and-fill" = coef(trimfill_model)[[1]],
+  "PEESE" = coef(peese_model)[[1]],
+  "PET" = coef(pet_model)[[1]]
+)
+set_slide_par()
+par(mar = c(4.5, 10, 1, 1))
+row_position <- rev(seq_along(bias_estimates))
+plot(bias_estimates, row_position, pch = 19, cex = 2,
+     col = c("grey40", rep(accent_colour, 4)),
+     xlim = c(-0.2, 0.8), ylim = c(0.7, 5.6), yaxt = "n", ylab = "", xlab = "Hedges' g")
+abline(v = 0, lty = 2, col = "grey40")
+axis(2, at = row_position, labels = names(bias_estimates), tick = FALSE)
+text(bias_estimates, row_position, sprintf("%.2f", bias_estimates), pos = 3, offset = 0.8)
+```
+
+::: {.source}
+Figure 3 · Point estimates for problem-solving therapy for depression · Data: Metapsy
+:::
+
+::: {.notes}
+Each method makes different assumptions about why small studies show larger effects. That is why the answers differ so much. This is not a mistake but the honest uncertainty. Report several methods and interpret the uncorrected effect with caution. Details on each method are in the lecture slides, session 8.
+:::
+
+## {.divider}
+
+::: {.label}
+Part 4 of 4
+:::
+
+::: {.divider-title}
+GRADE
+:::
+
+From the effect to confidence in the effect.
+
+## In the example we rate down three times: very low certainty.
+
+| Domain | Problem-solving therapy for depression | |
+|:--|:--|:--|
+| Risk of bias | 10 of 32 studies meet all criteria, with a smaller effect | rate down |
+| Inconsistency | Prediction interval includes zero | rate down |
+| Indirectness | Population and outcome fit | |
+| Imprecision | Confidence interval is clearly above zero | |
+| Publication bias | Clear asymmetry | rate down |
+
+::: {.notes}
+Very low does not mean that the therapy does not work. It means that the true effect may be clearly different from 0.57. This is the answer to the opening question: you report both numbers and say how much you trust the whole.
+:::
+
+## Hands-on in breakout rooms
+
+::: {.label}
+Exercise · 75 minutes · in pairs
+:::
+
+1. **Your own pipeline** (45 minutes): moderators from the protocol, funnel plot, two methods for small-study effects, sensitivity analysis by risk of bias
+2. **Peer review** (30 minutes): read your partner's report. Is every analysis announced in the protocol? Fill in the GRADE table together.
+
+## Back to the opening question
+
+::: {.big}
+You report both numbers.
+:::
+
+And you say how much you trust the result.
+
+## Until 8 June (online, four weeks)
+
+- Complete the analyses in the report
+- `run_all.R` runs from the raw data to the report
+- Which decision did you find hardest to make?
+
+**Next block:** What happens when you compute not one but all defensible analyses?
