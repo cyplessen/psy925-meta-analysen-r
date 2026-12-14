@@ -1,12 +1,14 @@
-# Rendert das Kursbuch bei jedem Push auf main und veröffentlicht es auf
-# GitHub Pages. Die R-Beispiele im Kursbuch laufen später im Browser (webR).
+# Rendert das Kursbuch und veröffentlicht es auf GitHub Pages. Die R-Beispiele im Kursbuch laufen später im Browser (webR).
 # R und metafor werden hier gebraucht, weil Quarto die Seiten mit knitr
 # erzeugt und die Abbildungen der Folien beim Bauen gerechnet werden.
 name: Kursbuch veröffentlichen
 
+# Nur von Hand starten (Actions -> "Kursbuch veröffentlichen" -> Run workflow).
+# Das automatische Veröffentlichen bei jedem Push ist abgeschaltet, solange der
+# Kurs noch nicht fertig ist. Zum Wiedereinschalten unter "on:" ergänzen:
+#   push:
+#     branches: main
 on:
-  push:
-    branches: main
   workflow_dispatch:
 
 permissions:

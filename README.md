@@ -87,9 +87,10 @@ source("data-raw/02_build_template_zip.R")
 
 ## Veröffentlichen
 
-Jeder Push auf `main` baut die Seite und veröffentlicht sie über GitHub Pages
-(`.github/workflows/publish.yml`). Einmalig muss in den Einstellungen des
-Repositorys unter *Settings → Pages → Source* **GitHub Actions** gewählt sein.
+Veröffentlicht wird nur von Hand: unter *Actions → Kursbuch veröffentlichen →
+Run workflow* (`.github/workflows/publish.yml`). Ein Push allein ändert die
+Website nicht. In den Einstellungen des Repositorys muss unter *Settings →
+Pages → Source* **GitHub Actions** gewählt sein.
 
 ## Daten
 
