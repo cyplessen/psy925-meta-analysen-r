@@ -1,3 +1,239 @@
-# 05-moderatoren-bias
+---
+title: "Moderatoren, Publikationsbias und Vertrauen in die Evidenz"
+---
 
-In Arbeit.
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+::: {.block-meta}
+**Block 5** · Dienstag, 11.05.2027, 13:00–16:00 · **online** · [Folien](slides/05-moderatoren-bias.html)
+:::
+
+In Block 4 haben wir gesehen: Die Effekte der Studien streuen stark, und die großen Studien zeigen kleinere Effekte als die kleinen. Heute fragen wir, **woher** die Unterschiede kommen, ob Studien fehlen, und wie sehr wir dem gepoolten Effekt am Ende trauen können.
+
+::: {.callout-note}
+## Lernziele
+Nach diesem Block können Sie
+
+- Subgruppenanalysen und Meta-Regressionen rechnen und ihre Grenzen benennen,
+- mehrere Effektstärken pro Studie mit einem Drei-Ebenen-Modell analysieren,
+- einen Funnel Plot lesen und Small-Study-Effekte mit Egger-Test, Trim-and-Fill, PET-PEESE und einem Selektionsmodell prüfen,
+- eine Sensitivitätsanalyse nach Risk of Bias rechnen,
+- die Vertrauenswürdigkeit eines Ergebnisses mit GRADE einschätzen.
+:::
+
+```{webr}
+#| autorun: true
+#| edit: false
+#| caption: Vorbereitung (läuft automatisch, wie in Block 4)
+library(metafor)
+depression <- read.csv("data/depression_psyctr.csv")
+pst <- subset(depression, condition_arm1 == "pst")
+pst_es <- escalc(yi = g, sei = g_se, data = pst)
+pst_study <- aggregate(pst_es, cluster = study, rho = 0.6)
+random_model <- rma(yi, vi, data = pst_study, method = "REML", test = "knha", slab = study)
+```
+
+::: {.callout-tip}
+## Online-Block
+Teilen Sie beim Live-Coding nicht Ihren Bildschirm, sondern arbeiten Sie im Kursbuch mit. Für das Hands-on gehen wir in Breakout-Räume zu zweit oder dritt; wer ein Problem hat, schreibt in den Chat, ich komme in den Raum.
+:::
+
+## Subgruppenanalysen
+
+Eine **Subgruppenanalyse** fragt, ob der Effekt in Gruppen von Studien unterschiedlich groß ist. Ein klassischer Kandidat: die Kontrollbedingung. Gegen eine Warteliste sollte eine Therapie besser abschneiden als gegen Care as usual, weil Care as usual selbst schon hilft.
+
+```{webr}
+table(pst_study$condition_arm2)
+
+# Ein Modell pro Gruppe
+for (control in c("wl", "cau", "other ctr")) {
+  subgroup_model <- rma(yi, vi, data = pst_study, subset = condition_arm2 == control,
+                        method = "REML", test = "knha")
+  cat(sprintf("%-10s k = %2d   g = %.2f  [%.2f, %.2f]\n",
+              control, subgroup_model$k, subgroup_model$b,
+              subgroup_model$ci.lb, subgroup_model$ci.ub))
+}
+```
+
+Ob sich die Gruppen **unterscheiden**, testet ein Modell mit der Gruppe als Moderator:
+
+```{webr}
+subgroup_test <- rma(yi, vi, mods = ~ condition_arm2, data = pst_study,
+                     method = "REML", test = "knha")
+subgroup_test
+```
+
+Der Test der Moderatoren (`F`, `p-val`) prüft, ob sich die Gruppen unterscheiden. Hier: kein Hinweis darauf. Das heißt nicht, dass es keinen Unterschied gibt: Mit 8 bis 13 Studien pro Gruppe hat der Test wenig Power.
+
+::: {.callout-warning}
+## Vier Regeln für Subgruppenanalysen
+1. **Im Protokoll festlegen**, welche Subgruppen Sie prüfen. Wer nachträglich viele Gruppen testet, findet zufällig "signifikante" Unterschiede.
+2. **Mindestens etwa fünf Studien pro Gruppe**, sonst ist die Schätzung zu unsicher.
+3. **Unterschiede zwischen Studien sind Beobachtungsdaten.** Studien mit Warteliste unterscheiden sich vielleicht auch in Population oder Jahr. Ein Unterschied zwischen Subgruppen ist kein kausaler Effekt der Kontrollbedingung.
+4. Den **Test des Unterschieds** berichten, nicht nur, dass eine Gruppe signifikant ist und die andere nicht.
+:::
+
+## Meta-Regression
+
+Eine **Meta-Regression** ist die Verallgemeinerung auf stetige Moderatoren: Hängt der Effekt z. B. vom Publikationsjahr ab?
+
+```{webr}
+year_model <- rma(yi, vi, mods = ~ year, data = pst_study,
+                  method = "REML", test = "knha")
+year_model
+```
+
+```{webr}
+#| fig-height: 5
+regplot(year_model, xlab = "Publikationsjahr", ylab = "Hedges g",
+        label = FALSE)
+```
+
+Pro Jahr sinkt g leicht, der Effekt ist aber nicht signifikant. Ein solcher Trend ist in der Psychotherapieforschung oft zu beobachten, z. B. weil neuere Studien größer und methodisch strenger sind.
+
+::: {.callout-tip}
+## Im Lehrbuch (Paket `meta`)
+Harrer et al., [Kapitel 7: Subgroup Analyses](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/subgroup.html) und [Kapitel 8: Meta-Regression](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/metareg.html). Mit `meta`: `update(model, subgroup = condition_arm2)` und `metareg(model, ~ year)`.
+:::
+
+## Mehrere Effekte pro Studie: das Drei-Ebenen-Modell
+
+Bisher haben wir die Effekte jeder Studie zu einem zusammengefasst. Die Alternative: alle 53 Effekte behalten und im Modell abbilden, dass Effekte aus derselben Studie einander ähnlicher sind. Das **Drei-Ebenen-Modell** zerlegt die Streuung in Ebene 2 (Effekte innerhalb einer Studie) und Ebene 3 (zwischen Studien).
+
+```{webr}
+three_level_model <- rma.mv(
+  yi = g, V = g_se^2,
+  random = ~ 1 | study / es_id,   # Effekte (es_id) genestet in Studien
+  data = pst,
+  test = "t"
+)
+three_level_model
+```
+
+`sigma^2.1` ist die Varianz zwischen Studien, `sigma^2.2` die zwischen Effekten derselben Studie. Der gepoolte Effekt liegt etwas höher als in Block 4, weil die beiden Modelle die Studien unterschiedlich gewichten. Welcher Weg "richtig" ist, ist eine Gabelung: Legen Sie ihn im Protokoll fest und berichten Sie den anderen als Sensitivitätsanalyse.
+
+::: {.callout-note collapse="true"}
+## Genauer: robuste Varianzschätzung
+Das Drei-Ebenen-Modell nimmt an, dass die Stichprobenfehler der Effekte innerhalb einer Studie unabhängig sind; das stimmt nicht, wenn dieselben Personen zwei Fragebögen ausfüllen. Abhilfe: `robust(three_level_model, cluster = pst$study, clubSandwich = TRUE)` (braucht das Paket `clubSandwich`). Harrer et al., [Kapitel 10](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/multilevel-ma.html).
+:::
+
+## Publikationsbias und Small-Study-Effekte
+
+Studien mit signifikanten, großen Effekten werden eher veröffentlicht. Fehlen die kleinen Studien ohne Effekt, überschätzt die Meta-Analyse den wahren Effekt. Das sieht man im **Funnel Plot**: Effekt gegen Standardfehler. Ohne Bias sollte er symmetrisch wie ein umgedrehter Trichter sein.
+
+```{webr}
+#| fig-height: 6
+funnel(random_model, xlab = "Hedges g", ylab = "Standardfehler")
+```
+
+Rechts unten (kleine Studien, große Effekte) liegen deutlich mehr Studien als links unten. Diese Asymmetrie heißt **Small-Study-Effekt**. Publikationsbias ist **eine** mögliche Ursache; andere sind, dass kleine Studien oft andere Populationen, intensivere Behandlungen oder schlechtere Methodik haben.
+
+### Vier Verfahren, vier Antworten
+
+```{webr}
+# 1. Egger-Test: Hängt der Effekt vom Standardfehler ab?
+regtest(random_model)
+```
+
+```{webr}
+# 2. Trim-and-Fill: fehlende Studien spiegeln und ergänzen
+# (Gabelung: Trim-and-Fill nutzt hier das Modell ohne Hartung-Knapp)
+trimfill(rma(yi, vi, data = pst_study, method = "REML"))
+```
+
+```{webr}
+# 3. PET-PEESE: Effekt bei einer hypothetischen Studie mit SE = 0
+pet_model <- rma(yi, vi, mods = ~ sqrt(vi), data = pst_study, test = "knha")
+peese_model <- rma(yi, vi, mods = ~ vi, data = pst_study, test = "knha")
+
+# Regel: Ist der PET-Achsenabschnitt signifikant, nimm PEESE, sonst PET
+pet_p <- coef(summary(pet_model))["intrcpt", "pval"]
+pet_peese_estimate <- if (pet_p < 0.05) coef(peese_model)[1] else coef(pet_model)[1]
+round(c(PET = coef(pet_model)[[1]], PEESE = coef(peese_model)[[1]],
+        PET_PEESE = pet_peese_estimate[[1]]), 2)
+```
+
+```{webr}
+# 4. Selektionsmodell: modelliert, dass nicht-signifikante Studien
+# seltener veröffentlicht werden (Schwelle einseitig p = .025)
+selmodel(rma(yi, vi, data = pst_study, method = "ML"),
+         type = "stepfun", steps = 0.025)
+```
+
+```{webr}
+# Alles nebeneinander
+bias_overview <- data.frame(
+  method = c("Random-Effects (unkorrigiert)", "Trim-and-Fill",
+             "PET", "PEESE", "Selektionsmodell"),
+  g = c(
+    coef(random_model),
+    coef(trimfill(rma(yi, vi, data = pst_study)))[[1]],
+    coef(pet_model)[[1]],
+    coef(peese_model)[[1]],
+    coef(selmodel(rma(yi, vi, data = pst_study, method = "ML"),
+                  type = "stepfun", steps = 0.025))[[1]]
+  )
+)
+bias_overview$g <- round(bias_overview$g, 2)
+bias_overview
+```
+
+Die Schätzungen reichen von ungefähr 0 (PET) bis 0.57 (unkorrigiert). Das ist kein Fehler, sondern die ehrliche Antwort: Jedes Verfahren macht andere Annahmen darüber, **warum** die kleinen Studien größere Effekte zeigen. Berichten Sie deshalb mehrere, und interpretieren Sie den unkorrigierten Effekt vorsichtig, wenn sie stark auseinandergehen.
+
+| Verfahren | Idee | Grenze |
+|:--|:--|:--|
+| Egger-Test | Testet, ob der Effekt mit dem Standardfehler zusammenhängt | Sagt nichts über die Ursache; wenig Power bei < 10 Studien |
+| Trim-and-Fill | Ergänzt gespiegelte "fehlende" Studien | Unterkorrigiert oft, besonders bei hoher Heterogenität |
+| PET-PEESE | Extrapoliert auf SE = 0 | Überkorrigiert bei hoher Heterogenität und wenigen Studien |
+| Selektionsmodell | Modelliert die Veröffentlichungswahrscheinlichkeit nach p-Wert | Braucht viele Studien; Ergebnis hängt von den gewählten Schwellen ab |
+
+Ausführlich, mit p-Curve und RoBMA: VO Methoden der Psychotherapieforschung, Sitzung 8.
+
+## Sensitivitätsanalyse nach Risk of Bias
+
+Zeigen Studien mit geringem Verzerrungsrisiko kleinere Effekte? Wir rechnen das Modell nur mit Studien, die alle vier Kriterien erfüllen:
+
+```{webr}
+low_risk_model <- rma(yi, vi, data = pst_study, subset = rob == 4,
+                      method = "REML", test = "knha")
+
+round(c(
+  alle_studien = coef(random_model)[[1]],
+  nur_geringes_risiko = coef(low_risk_model)[[1]]
+), 2)
+low_risk_model$k
+```
+
+Nur 10 Studien erfüllen alle Kriterien, und ihr gepoolter Effekt ist etwa halb so groß. Zusammen mit dem Small-Study-Effekt ergibt sich ein Muster, das Sie aus der Vorlesung kennen: **Der unkorrigierte Effekt ist vermutlich zu optimistisch.**
+
+## Wie sehr trauen wir dem Ergebnis? GRADE
+
+**GRADE** fasst zusammen, wie sicher die Evidenz für ein Outcome ist: hoch, moderat, niedrig oder sehr niedrig. Evidenz aus RCTs startet bei "hoch" und wird in fünf Domänen abgewertet. Für unser Beispiel:
+
+| Domäne | Frage | PST bei Depression |
+|:--|:--|:--|
+| Risk of Bias | Haben viele Studien ein hohes Verzerrungsrisiko? | Ja, nur 10 von 32 erfüllen alle Kriterien, und sie zeigen kleinere Effekte: **abwerten** |
+| Inkonsistenz | Streuen die Effekte stark? | τ ≈ 0.44, Prädiktionsintervall schließt Null ein: **abwerten** |
+| Indirektheit | Passen Population, Intervention, Outcome zur Frage? | Weitgehend ja |
+| Unpräzision | Ist das Konfidenzintervall breit? | KI liegt ganz über 0.3: eher nein |
+| Publikationsbias | Gibt es Hinweise auf fehlende Studien? | Deutliche Asymmetrie: **abwerten** |
+
+Ergebnis: dreimal abgewertet, die Vertrauenswürdigkeit ist **sehr niedrig**. Das heißt nicht, dass PST nicht wirkt, sondern dass der wahre Effekt deutlich anders sein kann als 0.57. Details und Folien: VO Methoden der Psychotherapieforschung, Sitzung 7.
+
+::: {.callout-important}
+## Hands-on in Breakout-Räumen (75 Minuten)
+1. **Eigene Pipeline erweitern (45 Minuten):** Ergänzen Sie in Ihrem Bericht die Moderatoranalysen aus Ihrem Protokoll, den Funnel Plot, mindestens zwei Verfahren für Small-Study-Effekte und die Sensitivitätsanalyse nach Risk of Bias.
+2. **Peer-Review (30 Minuten, zu zweit):** Lesen Sie den gerenderten Bericht Ihrer Partnerin oder Ihres Partners. Prüfen Sie: Ist jede Analyse im Protokoll angekündigt? Wird jede Gabelung begründet? Füllen Sie gemeinsam die GRADE-Tabelle für das Hauptergebnis aus.
+:::
+
+## Bis zum nächsten Block (vier Wochen)
+
+- Analysen im Bericht vervollständigen. Bis Block 6 sollte Ihre Pipeline von den Rohdaten bis zum Bericht mit `run_all.R` durchlaufen.
+- Überlegen Sie: Gibt es in Ihrer Frage mehr als zwei Behandlungen, die verglichen werden (Netzwerk)? Welche Analyseentscheidungen waren Ihnen schwer gefallen (Multiverse)?
+
+## Zum Weiterlesen
+
+- Harrer et al., [Kapitel 9: Publication Bias](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/pub-bias.html) und [Kapitel 10: Multilevel Meta-Analysis](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/multilevel-ma.html)
+- Guyatt, G. H., et al. (2008). GRADE: an emerging consensus on rating quality of evidence and strength of recommendations. *BMJ, 336*, 924–926. <https://doi.org/10.1136/bmj.39489.470347.AD>
+- Stanley, T. D., & Doucouliagos, H. (2014). Meta-regression approximations to reduce publication selection bias. *Research Synthesis Methods, 5*(1), 60–78. <https://doi.org/10.1002/jrsm.1095>
+- Cuijpers, P., et al. (2010). Efficacy of cognitive-behavioural therapy and other psychological treatments for adult depression: meta-analytic study of publication bias. *British Journal of Psychiatry, 196*(3), 173–178. <https://doi.org/10.1192/bjp.bp.109.066001>

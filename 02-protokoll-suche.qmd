@@ -1,3 +1,175 @@
-# 02-protokoll-suche
+---
+title: "Protokoll, Suche und Screening"
+---
 
-In Arbeit.
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+::: {.block-meta}
+**Block 2** · Dienstag, 16.03.2027, 13:00–16:00 · Graz · [Folien](slides/02-protokoll-suche.html)
+:::
+
+Aus der Forschungsfrage wird heute ein Plan: ein Protokoll, das festlegt, was Sie suchen, wie Sie auswählen und wie Sie rechnen werden, **bevor** Sie die Ergebnisse kennen. Danach bauen Sie Ihre Suchstrategie und üben das Screening zu zweit.
+
+::: {.callout-note}
+## Lernziele
+Nach diesem Block können Sie
+
+- begründen, warum ein Protokoll vor der Suche registriert wird, und wissen, wo (PROSPERO, OSF),
+- aus PICOS Ein- und Ausschlusskriterien ableiten,
+- eine Suchstrategie mit einem Block pro PICOS-Element bauen und testen,
+- Titel und Abstracts zu zweit screenen und die Übereinstimmung mit Cohens κ beurteilen,
+- den Weg von den Treffern zu den eingeschlossenen Studien in einem PRISMA-2020-Flussdiagramm darstellen.
+:::
+
+## Das Protokoll wird registriert, bevor die Suche beginnt
+
+Eine Meta-Analyse hat viele Stellen, an denen man sich anders hätte entscheiden können: welche Studien zählen, welches Outcome, welches Modell. Wer diese Entscheidungen erst trifft, nachdem er die Daten gesehen hat, kann (auch ohne Absicht) das Ergebnis in eine Richtung schieben. Das Protokoll legt die Entscheidungen vorher fest und macht spätere Abweichungen sichtbar.
+
+| Wo registrieren? | Wofür geeignet |
+|:--|:--|
+| [PROSPERO](https://www.crd.york.ac.uk/prospero/) | Systematische Reviews mit gesundheitsbezogenem Outcome; Standard in der klinischen Psychologie |
+| [OSF Registries](https://osf.io/registries) | Alle Fragestellungen, auch nicht-klinische; erlaubt das Hochladen des vollständigen Protokolls und von Code |
+
+Was ins Protokoll gehört, gibt die Checkliste **PRISMA-P** vor. Die Vorlage `protokoll.qmd` ([Anhang B](a2-vorlagen.qmd)) folgt ihr: Fragestellung (PICOS), Ein- und Ausschlusskriterien, Informationsquellen, Suchstrategie, Studienauswahl, Datenextraktion, Risk of Bias, geplante Analysen.
+
+::: {.callout-tip}
+## Im Lehrbuch
+Harrer et al., [Kapitel 1.4: Problem Specification, Study Search & Coding](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/intro.html#spec-search-coding).
+:::
+
+## Von PICOS zu Ein- und Ausschlusskriterien
+
+Jedes PICOS-Element wird zu einem Kriterium, das zwei Personen unabhängig gleich anwenden können. Im durchgehenden Beispiel:
+
+| Element | Einschluss | Ausschluss |
+|:--|:--|:--|
+| Population | Erwachsene (≥ 18 Jahre) mit Depression nach Diagnose oder Cut-off | Bipolare Störung, Psychose als Hauptdiagnose |
+| Intervention | Problemlösetherapie, jedes Format (einzeln, Gruppe, angeleitete Selbsthilfe, telefonisch) | Kombination mit Medikation in nur einem Arm |
+| Comparison | Warteliste, Care as usual, andere Kontrollbedingung | Aktive Psychotherapie als Vergleich (das wäre eine andere Frage) |
+| Outcome | Depressive Symptomatik nach Behandlungsende, validiertes Instrument | Nur Follow-up, nur nicht-validierte Maße |
+| Study design | Randomisierte kontrollierte Studie | Nicht-randomisierte Studien, Einzelfallstudien |
+
+## Die Suchstrategie: ein Block pro PICOS-Element
+
+Eine systematische Suche verbindet **Synonyme innerhalb eines Elements mit OR** und **die Elemente miteinander mit AND**. Meist reichen drei Blöcke: Population, Intervention, Studiendesign. Outcome und Comparison schränken die Suche zu sehr ein, weil Abstracts sie oft nicht nennen.
+
+Sie können den Suchstring in R aus Ihren Begriffslisten zusammensetzen. Das hat einen Vorteil: Die Begriffe stehen übersichtlich als Liste im Skript, und Sie können sie leicht ergänzen und dokumentieren.
+
+```{webr}
+# Ein Vektor pro Suchblock. Das Sternchen (*) ist eine Trunkierung:
+# depress* findet depression, depressive, depressed.
+population_terms <- c("depress*", "dysthymi*", "\"mood disorder*\"")
+intervention_terms <- c("\"problem solving\"", "\"problem-solving\"", "PST")
+design_terms <- c("random*", "\"controlled trial\"", "RCT")
+
+# Hilfsfunktion: Begriffe eines Blocks mit OR verbinden und einklammern.
+combine_with_or <- function(terms) {
+  paste0("(", paste(terms, collapse = " OR "), ")")
+}
+
+search_string <- paste(
+  combine_with_or(population_terms),
+  combine_with_or(intervention_terms),
+  combine_with_or(design_terms),
+  sep = " AND "
+)
+cat(search_string)
+```
+
+Kopieren Sie den Suchstring in [PubMed](https://pubmed.ncbi.nlm.nih.gov) und sehen Sie sich die Trefferzahl an. Jede Datenbank hat ihre eigene Syntax (Feldkürzel, Schlagwörter wie MeSH in PubMed, Thesaurus in PsycINFO); der Aufbau in Blöcken bleibt gleich.
+
+::: {.callout-important}
+## Übung: Suchstring erweitern
+Ergänzen Sie im Code oben im Interventionsblock den Begriff `"social problem solving"` und im Populationsblock `"low mood"`. Führen Sie den Code erneut aus. Wie verändert sich die Trefferzahl in PubMed?
+:::
+
+### Wo suchen?
+
+Für psychologische Fragestellungen mindestens **PubMed/MEDLINE, PsycINFO und CENTRAL** (Cochrane Library), oft zusätzlich Embase und Web of Science. Dazu kommen Referenzlisten eingeschlossener Studien und früherer Reviews sowie Studienregister (ClinicalTrials.gov), um unveröffentlichte Studien zu finden. Dokumentieren Sie für jede Datenbank das Datum, den vollständigen Suchstring und die Trefferzahl.
+
+## Screening zu zweit
+
+Gescreent wird in zwei Stufen: erst Titel und Abstract, dann der Volltext. Jede Stufe machen **zwei Personen unabhängig voneinander**; Abweichungen werden besprochen, bei Bedarf entscheidet eine dritte Person. Werkzeuge dafür sind [Rayyan](https://www.rayyan.ai) (kostenlos, einfach), [Covidence](https://www.covidence.org) (oft über die Universität verfügbar) oder [ASReview](https://asreview.nl) (sortiert die Abstracts mit maschinellem Lernen).
+
+Vor dem eigentlichen Screening kommt eine **Kalibrierungsrunde**: Beide screenen dieselben 20 bis 50 Abstracts und vergleichen. Wie gut stimmen sie überein? Der übliche Kennwert ist **Cohens κ**: die Übereinstimmung, korrigiert um die Übereinstimmung, die schon durch Zufall zu erwarten wäre.
+
+```{webr}
+# Entscheidungen zweier Screener zu denselben 20 Abstracts
+# (1 = einschließen, 0 = ausschließen)
+screener_a <- c(1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0)
+screener_b <- c(1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1)
+
+table(screener_a, screener_b)
+```
+
+```{webr}
+compute_cohens_kappa <- function(rater_1, rater_2) {
+  # Beobachtete Übereinstimmung: Anteil gleicher Entscheidungen
+  observed_agreement <- mean(rater_1 == rater_2)
+
+  # Erwartete Übereinstimmung bei Zufall: beide sagen zufällig "ein"
+  # plus beide sagen zufällig "aus", je nach ihrer eigenen Einschlussquote
+  p_include_1 <- mean(rater_1 == 1)
+  p_include_2 <- mean(rater_2 == 1)
+  expected_agreement <- p_include_1 * p_include_2 +
+    (1 - p_include_1) * (1 - p_include_2)
+
+  (observed_agreement - expected_agreement) / (1 - expected_agreement)
+}
+
+mean(screener_a == screener_b)           # rohe Übereinstimmung
+compute_cohens_kappa(screener_a, screener_b)
+```
+
+Die rohe Übereinstimmung von 85 % klingt gut. Weil aber die meisten Abstracts ausgeschlossen werden, stimmen zwei Personen schon zufällig oft überein; κ liegt deshalb deutlich niedriger. Als Faustregel gilt κ ≥ 0.60 als ausreichend, ≥ 0.80 als sehr gut. Liegt κ darunter, sind meist die Kriterien unklar: schärfen Sie sie nach und kalibrieren Sie erneut.
+
+::: {.callout-note collapse="true"}
+## Warum ist κ niedriger als die rohe Übereinstimmung?
+Wenn beide Screener 70 % ausschließen, stimmen sie schon bei zufälligem Entscheiden in 0.7 × 0.7 + 0.3 × 0.3 = 58 % der Fälle überein. κ fragt: Wie viel der *noch möglichen* Übereinstimmung über diese 58 % hinaus haben die beiden erreicht?
+:::
+
+## PRISMA 2020: der Weg zu den eingeschlossenen Studien
+
+Das PRISMA-2020-Flussdiagramm zeigt, wie viele Treffer gefunden, wie viele Duplikate entfernt und wie viele Studien in jeder Stufe aus welchem Grund ausgeschlossen wurden. Führen Sie diese Zahlen von Anfang an mit, am einfachsten in einer kleinen Tabelle im Projekt.
+
+```{webr}
+prisma_counts <- data.frame(
+  step = c(
+    "Treffer aus Datenbanken",
+    "nach Entfernen von Duplikaten",
+    "nach Titel/Abstract-Screening",
+    "nach Volltext-Screening (eingeschlossen)"
+  ),
+  n = c(2480, 1712, 96, 32)
+)
+prisma_counts
+
+# Wie viel geht auf jeder Stufe verloren?
+prisma_counts$excluded <- c(NA, -diff(prisma_counts$n))
+prisma_counts
+```
+
+Das fertige Diagramm erstellen Sie mit der [PRISMA-2020-Shiny-App](https://estech.shinyapps.io/prisma_flowdiagram/) oder dem R-Paket `PRISMA2020`. Für den Volltext-Ausschluss gehört der **Grund** dazu (z. B. "keine Randomisierung", "falsche Population").
+
+::: {.callout-important}
+## Hands-on (75 Minuten)
+**Weg (a), eigenes Projekt:**
+
+1. Leiten Sie aus Ihrer PICOS-Tabelle Ein- und Ausschlusskriterien ab und tragen Sie sie in `protokoll.qmd` ein.
+2. Bauen Sie Ihren Suchstring mit dem R-Code oben und testen Sie ihn in PubMed. Finden Sie zwei, drei Studien, die Sie schon kennen? Wenn nicht: Welche Begriffe fehlen?
+3. Kalibrierung zu zweit: Tauschen Sie mit einer Person aus dem Kurs je 20 Abstracts aus Ihren Probesuchen, screenen Sie unabhängig und berechnen Sie κ.
+
+**Weg (b), Publikationsprojekt:** Legen Sie im Team die gemeinsame Fragestellung fest und schreiben Sie das Protokoll. Prüfen Sie, welche Studien der Metapsy-Datenbank die Kriterien erfüllen und welche Variablen für Ihre Frage fehlen und nachkodiert werden müssen.
+:::
+
+## Bis zum nächsten Block (vier Wochen, inklusive Osterferien)
+
+- **Arbeitspaket 1: Protokoll** bis **Montag, 12.04.2027** abgeben (`protokoll.qmd` und gerendertes HTML). Wer möchte, registriert es danach bei PROSPERO oder OSF.
+- Suche in allen geplanten Datenbanken durchführen, Treffer exportieren, Duplikate entfernen.
+- Titel- und Abstract-Screening abschließen, möglichst zu zweit.
+
+## Zum Weiterlesen
+
+- Page, M. J., et al. (2021). The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. *BMJ, 372*, n71. <https://doi.org/10.1136/bmj.n71>
+- Shamseer, L., et al. (2015). Preferred reporting items for systematic review and meta-analysis protocols (PRISMA-P) 2015: elaboration and explanation. *BMJ, 350*, g7647. <https://doi.org/10.1136/bmj.g7647>
+- Cochrane Handbook, [Kapitel 4: Searching for and selecting studies](https://training.cochrane.org/handbook/current/chapter-04)

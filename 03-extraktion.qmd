@@ -1,3 +1,244 @@
-# 03-extraktion
+---
+title: "Extraktion, Effektstärken und Risk of Bias"
+---
 
-In Arbeit.
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+::: {.block-meta}
+**Block 3** · Dienstag, 13.04.2027, 13:00–16:00 · Graz · [Folien](slides/03-extraktion.html)
+:::
+
+Aus den eingeschlossenen Studien werden heute Daten: Sie legen fest, was Sie aus jedem Artikel herausschreiben, berechnen daraus Effektstärken und beurteilen, wie verlässlich jede Studie ist.
+
+::: {.callout-note}
+## Lernziele
+Nach diesem Block können Sie
+
+- ein Extraktionsschema mit Codebuch anlegen und zwei unabhängige Extraktionen in R abgleichen,
+- Hedges g und seinen Standardfehler aus Mittelwerten, SDs und Stichprobengrößen berechnen, von Hand und mit `escalc()`,
+- Effektstärken auch aus t-Werten, p-Werten und dichotomen Outcomes gewinnen,
+- erkennen, wann eine Studie mehrere Effektstärken liefert, und warum das ein Problem ist,
+- eine Studie mit RoB 2 in fünf Domänen bewerten.
+:::
+
+```{webr}
+#| autorun: true
+#| edit: false
+#| caption: Vorbereitung (läuft automatisch)
+library(metafor)
+depression <- read.csv("data/depression_psyctr.csv")
+pst <- subset(depression, condition_arm1 == "pst")
+source("R/effect_sizes.R")
+source("R/simulate_trials.R")
+```
+
+## Das Extraktionsschema
+
+Bevor Sie den ersten Artikel öffnen, legen Sie fest, **welche Variablen** Sie extrahieren und **wie** jede kodiert wird. Das Codebuch beschreibt jede Spalte so genau, dass eine zweite Person zum selben Ergebnis kommt.
+
+| Gruppe | Variablen (Beispiele) | Wofür |
+|:--|:--|:--|
+| Identifikation | Studie (Erstautor:in, Jahr), Vergleich, Outcome-ID | Jede Zeile eindeutig zuordnen |
+| Studienmerkmale | Land, Rekrutierung, Zielgruppe, Format, Sitzungszahl | Moderatoranalysen (Block 5) |
+| Effektdaten | Mittelwert, SD, n pro Gruppe; alternativ t, p, Ereignisse | Effektstärke berechnen |
+| Outcome | Instrument, Selbst- oder Fremdbericht, Messzeitpunkt | Auswahl und Moderatoren |
+| Risk of Bias | Urteil pro RoB-2-Domäne, Gesamturteil | Sensitivitätsanalysen |
+
+Eine bewährte Grundlage ist der **[Metapsy-Datenstandard](https://docs.metapsy.org/data-preparation/format/)**: eine Zeile pro Vergleich und Outcome, Spalten mit festen Namen wie `mean_arm1`, `sd_arm1`, `n_arm1`. Unser Kursdatensatz folgt ihm, die Vorlage `extraktion.csv` ([Anhang B](a2-vorlagen.qmd)) auch.
+
+### Doppelt extrahieren und abgleichen
+
+Auch erfahrene Extrahierende machen Fehler, besonders beim Abschreiben von Zahlen. Deshalb extrahieren zwei Personen unabhängig. R findet die Abweichungen schneller als Sie:
+
+```{webr}
+extraction_a <- data.frame(
+  study = c("Arean, 1993", "Arean, 1993", "Abas, 2018"),
+  instrument = c("bdi-1", "gds", "phq-9"),
+  mean_arm1 = c(15.7, 13.6, 3.1),
+  sd_arm1 = c(6.9, 6.6, 3.1),
+  n_arm1 = c(19, 19, 13)
+)
+extraction_b <- data.frame(
+  study = c("Arean, 1993", "Arean, 1993", "Abas, 2018"),
+  instrument = c("bdi-1", "gds", "phq-9"),
+  mean_arm1 = c(15.7, 13.6, 3.1),
+  sd_arm1 = c(6.9, 6.6, 3.7),
+  n_arm1 = c(19, 18, 13)
+)
+
+# Für jede Zelle: stimmen beide überein?
+cells_differ <- extraction_a != extraction_b
+which(cells_differ, arr.ind = TRUE)
+```
+
+Jede Abweichung wird am Volltext geklärt und die Entscheidung festgehalten.
+
+## Effektstärken
+
+Studien messen Depression mit verschiedenen Fragebögen (BDI, PHQ-9, HDRS …). Um sie zusammenzufassen, brauchen wir ein gemeinsames Maß. Für Mittelwertsvergleiche ist das die **standardisierte Mittelwertsdifferenz**: der Unterschied zwischen den Gruppen in Einheiten der Standardabweichung.
+
+### Hedges g von Hand
+
+$$
+d = \frac{\bar{x}_1 - \bar{x}_2}{s_{pooled}}, \quad
+s_{pooled} = \sqrt{\frac{(n_1 - 1)s_1^2 + (n_2 - 1)s_2^2}{n_1 + n_2 - 2}}, \quad
+g = \left(1 - \frac{3}{4(n_1 + n_2) - 9}\right) d
+$$
+
+Cohens d überschätzt den Effekt in kleinen Stichproben leicht; der Korrekturfaktor macht daraus **Hedges g**. Die Funktion `compute_hedges_g()` in `R/effect_sizes.R` setzt die Formel Schritt für Schritt um. Sehen Sie sich den Code an:
+
+```{webr}
+compute_hedges_g
+```
+
+Wir berechnen g für die Studie von Arean (1993), BDI:
+
+```{webr}
+compute_hedges_g(
+  mean_1 = 15.7, sd_1 = 6.9, n_1 = 19,
+  mean_2 = 21.2, sd_2 = 6.0, n_2 = 20,
+  lower_is_better = TRUE
+)
+```
+
+::: {.callout-warning}
+## Auf das Vorzeichen achten
+Beim BDI sind **niedrige Werte gut**. Die Therapiegruppe hat weniger Symptome, die Differenz ist also negativ. Damit ein positives g immer "Vorteil für die Therapie" heißt, drehen wir das Vorzeichen um. Legen Sie diese Konvention im Protokoll fest und prüfen Sie sie für **jedes** Instrument: Bei manchen Skalen (z. B. Lebensqualität) sind hohe Werte gut.
+:::
+
+### Dasselbe mit `escalc()`
+
+Im eigenen Projekt nutzen Sie `escalc()` aus `metafor`. Es berechnet g (`measure = "SMD"`) und die **Varianz** `vi` (das Quadrat des Standardfehlers) für alle Zeilen auf einmal.
+
+```{webr}
+pst_msd <- subset(pst, !is.na(mean_arm1))
+
+pst_effects <- escalc(
+  measure = "SMD",
+  m1i = mean_arm1, sd1i = sd_arm1, n1i = n_arm1,
+  m2i = mean_arm2, sd2i = sd_arm2, n2i = n_arm2,
+  data = pst_msd
+)
+
+# Vorzeichen umdrehen: niedrige Depressionswerte sind gut
+pst_effects$yi <- -pst_effects$yi
+
+head(pst_effects[, c("study", "instrument", "yi", "vi", "g", "g_se")])
+```
+
+Die Spalte `yi` stimmt mit dem `g` der Metapsy-Datenbank bis auf Rundung überein, und `sqrt(vi)` mit `g_se`.
+
+::: {.callout-tip}
+## Im Lehrbuch (Paket `meta`)
+Harrer et al., [Kapitel 3: Effect Sizes](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/effects.html) und [Kapitel 17: Effect Size Calculation & Conversion](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/es-calc.html). Dort wird g mit `esc_mean_sd()` aus dem Paket `esc` oder direkt in `metacont()` berechnet.
+:::
+
+### Der Standardfehler
+
+Jede Effektstärke ist eine Schätzung mit Unsicherheit. Der **Standardfehler** sagt, wie stark g von Studie zu Studie schwanken würde, wenn man dieselbe Studie wiederholte. Er hängt vor allem von der Stichprobengröße ab:
+
+```{webr}
+# Gleicher Unterschied, verschiedene Stichprobengrößen
+compute_hedges_g(mean_1 = 15, sd_1 = 7, n_1 = 20, mean_2 = 20, sd_2 = 7, n_2 = 20)
+compute_hedges_g(mean_1 = 15, sd_1 = 7, n_1 = 200, mean_2 = 20, sd_2 = 7, n_2 = 200)
+```
+
+Bei zehnmal so vielen Personen ist der Standardfehler gut dreimal kleiner (Faktor √10). Diese Unsicherheit bestimmt in Block 4, wie stark jede Studie gewichtet wird.
+
+### Wenn Mittelwerte fehlen
+
+Nicht jeder Artikel berichtet Mittelwerte und SDs. `escalc()` kann g auch aus einem **t-Wert** oder einem **p-Wert** gewinnen, solange die Gruppengrößen bekannt sind:
+
+```{webr}
+escalc(measure = "SMD", ti = 2.5, n1i = 40, n2i = 40)
+escalc(measure = "SMD", pi = 0.02, n1i = 40, n2i = 40)
+```
+
+Bei dichotomen Outcomes (z. B. Remission ja/nein) ist das **Risk Ratio** üblich, gerechnet auf der Log-Skala:
+
+```{webr}
+# 24 von 50 in Remission unter Therapie, 12 von 50 in der Kontrolle
+remission <- escalc(measure = "RR", ai = 24, n1i = 50, ci = 12, n2i = 50)
+remission
+exp(remission$yi)   # zurück auf die normale Skala: RR = 2
+```
+
+### Erst simulieren, dann rechnen
+
+Woher wissen Sie, dass Ihr Code richtig rechnet? Indem Sie ihn an Daten prüfen, deren Wahrheit Sie kennen. `simulate_trials()` erzeugt Studien mit einem wahren Effekt, den Sie festlegen:
+
+```{webr}
+simulated <- simulate_trials(n_studies = 8, true_effect = 0.5, tau = 0, n_min = 200, n_max = 400)
+
+simulated_g <- compute_hedges_g(
+  simulated$mean_arm1, simulated$sd_arm1, simulated$n_arm1,
+  simulated$mean_arm2, simulated$sd_arm2, simulated$n_arm2
+)
+round(cbind(true_g = simulated$true_g, simulated_g), 2)
+```
+
+Alle Schätzungen liegen nah bei 0.5, mal darüber, mal darunter: genau so viel, wie ihr Standardfehler erwarten lässt. Ändern Sie `n_min` und `n_max` auf 15 und 30: Was passiert?
+
+## Mehrere Effektstärken pro Studie
+
+Viele Studien liefern mehr als eine Effektstärke: zwei Fragebögen, Selbst- und Fremdbericht, zwei Therapiearme gegen dieselbe Kontrolle.
+
+```{webr}
+effects_per_study <- table(pst$study)
+table(effects_per_study)          # wie viele Studien haben 1, 2, 3 ... Effekte?
+pst[pst$study == "Arean, 1993", c("study", "condition_arm2", "instrument", "g")]
+```
+
+Diese Effekte stammen aus denselben Personen und sind **nicht unabhängig**. Wer sie einfach alle in eine Meta-Analyse steckt, zählt dieselben Teilnehmenden mehrfach und gibt dieser Studie zu viel Gewicht. Legen Sie im Protokoll fest, wie Sie damit umgehen:
+
+| Strategie | Vorgehen | Wann sinnvoll |
+|:--|:--|:--|
+| Auswahlregel | Ein Effekt pro Studie nach fester Priorität (z. B. erst Selbstbericht, dann das häufigste Instrument) | Einfach, transparent; verliert Information |
+| Aggregieren | Effekte einer Studie zu einem zusammenfassen | Standard in Metapsy; braucht eine Annahme zur Korrelation |
+| Drei-Ebenen-Modell | Alle Effekte behalten, Abhängigkeit im Modell abbilden | Viele Effekte pro Studie (Block 5) |
+
+## Risk of Bias mit RoB 2
+
+Eine Studie kann präzise und trotzdem verzerrt sein: Wenn z. B. die Therapeut:innen wussten, wer welcher Gruppe zugeteilt wird, ist der Effekt im Mittel größer, als er wirklich ist. Das **Cochrane Risk-of-Bias-Tool 2 (RoB 2)** bewertet jede randomisierte Studie in fünf Domänen. Jede Domäne hat Signalfragen; ihre Antworten führen nach einem Algorithmus zu einem Urteil: *low*, *some concerns* oder *high*.
+
+| Domäne | Frage dahinter |
+|:--|:--|
+| 1 Randomisierung | War die Zuteilung zufällig und bis zur Zuteilung verborgen? Sind die Gruppen zu Beginn vergleichbar? |
+| 2 Abweichungen von den vorgesehenen Interventionen | Wussten Teilnehmende und Behandelnde von der Zuteilung, und hat das die Behandlung verändert? Wurde nach Intention-to-treat ausgewertet? |
+| 3 Fehlende Outcome-Daten | Liegen für fast alle Daten vor? Hängt das Fehlen womöglich mit dem Outcome zusammen? |
+| 4 Messung des Outcomes | Wussten die Messenden von der Zuteilung? Bei Selbstbericht sind das die Teilnehmenden selbst. |
+| 5 Selektion des berichteten Ergebnisses | Stimmen berichtete Outcomes und Auswertungen mit dem registrierten Plan überein? |
+
+Das **Gesamturteil** folgt der schwächsten Domäne: Ist eine Domäne *high*, ist die Studie *high*. Ausführlich: VO Methoden der Psychotherapieforschung, Sitzung 9, und [riskofbias.info](https://www.riskofbias.info).
+
+Die Metapsy-Datenbank nutzt noch die vier Kriterien des älteren Cochrane-Tools (Sequenzgenerierung `sg`, verdeckte Zuteilung `ac`, verblindete Erhebung `ba`, Intention-to-treat `itt`) und zählt, wie viele davon erfüllt sind (`rob`, 0 bis 4):
+
+```{webr}
+table(pst$rob)
+
+# Wie viele PST-Effekte stammen aus Studien mit allen vier Kriterien erfüllt?
+mean(pst$rob == 4)
+```
+
+Ob Studien mit geringerem Risiko kleinere Effekte zeigen, prüfen wir in Block 5.
+
+::: {.callout-important}
+## Hands-on (75 Minuten)
+1. **Kalibrierung RoB 2 (25 Minuten, zu zweit):** Bewerten Sie unabhängig dieselbe Studie mit dem RoB-2-Excel-Tool ([riskofbias.info](https://www.riskofbias.info)). Vergleichen Sie Domäne für Domäne. Wo lagen Sie auseinander, und warum?
+2. **Extraktionsschema (25 Minuten):** Passen Sie `extraktion.csv` und `codebuch.md` aus der Vorlage an Ihre Frage an.
+3. **Pilot-Extraktion (25 Minuten):** Extrahieren Sie zwei Studien zu zweit, gleichen Sie in R ab, und berechnen Sie die Effektstärken mit `escalc()`.
+
+**Weg (b), Publikationsprojekt:** Prüfen Sie für Ihren Teil der Metapsy-Daten stichprobenartig fünf Effektstärken am Volltext nach und kodieren Sie die zusätzlichen Variablen, die Ihre Frage braucht.
+:::
+
+## Bis zum nächsten Block
+
+- Volltext-Screening abschließen, Gründe für Ausschlüsse dokumentieren.
+- Extraktion und RoB-2-Urteile für die eingeschlossenen Studien, möglichst doppelt.
+- **Arbeitspaket 2: Extraktion** (Schema, Codebuch, Daten mit RoB-Urteilen) bis **Montag, 10.05.2027**.
+
+## Zum Weiterlesen
+
+- Harrer et al., [Kapitel 3: Effect Sizes](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/effects.html) und [Kapitel 15: Risk of Bias Plots](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/risk-of-bias-plots.html)
+- Sterne, J. A. C., et al. (2019). RoB 2: a revised tool for assessing risk of bias in randomised trials. *BMJ, 366*, l4898. <https://doi.org/10.1136/bmj.l4898>
+- Viechtbauer, W. (2010). Conducting meta-analyses in R with the metafor package. *Journal of Statistical Software, 36*(3), 1–48. <https://doi.org/10.18637/jss.v036.i03>

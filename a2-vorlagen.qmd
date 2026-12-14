@@ -1,3 +1,42 @@
-# a2-vorlagen
+---
+title: "Vorlagen für das eigene Projekt"
+---
 
-In Arbeit.
+Die Projektvorlage enthält alles, was Sie für die drei Arbeitspakete brauchen. Sie ist so gebaut, dass sie **sofort durchläuft**, mit Beispieldaten zur Problemlösetherapie. Sie ersetzen Schritt für Schritt die Beispieldaten und Texte durch Ihre eigenen.
+
+::: {.callout-tip}
+## Herunterladen
+[**meta-analyse-vorlage.zip**](vorlagen/meta-analyse-vorlage.zip)
+
+Entpacken, `meta-analyse-vorlage.Rproj` öffnen, in der Konsole `source("run_all.R")` ausführen.
+:::
+
+## Was die Vorlage enthält
+
+| Datei | Zweck | Arbeitspaket |
+|:--|:--|:--|
+| `protokoll.qmd` | Protokoll nach PRISMA-P zum Ausfüllen | 1 |
+| `data/raw/extraktion.csv` | Extraktionstabelle im Metapsy-Format, mit Beispieldaten | 2 |
+| `data/raw/codebuch.md` | Beschreibung jeder Spalte | 2 |
+| `01_import.R` | Liest die Extraktionstabelle ein und prüft sie | 3 |
+| `02_effect_sizes.R` | Berechnet Effektstärken, fasst pro Studie zusammen | 3 |
+| `03_analysis.R` | Hauptanalyse, Heterogenität, Small-Study-Effekte, Sensitivitätsanalysen | 3 |
+| `bericht.qmd` | Bericht, der die Ergebnisse einliest und darstellt | 3 |
+| `run_all.R` | Führt alles in der richtigen Reihenfolge aus | 3 |
+| `R/` | Funktionen aus dem Kurs (Effektstärken, Multiverse, Netzwerk) | |
+| `tests/` | Tests für die Funktionen | |
+
+## Grundsätze der Vorlage
+
+- **Rohdaten werden nie verändert.** Alles in `data/raw/` bleibt, wie es extrahiert wurde. Bereinigte Daten schreibt ein Skript nach `data/clean/`.
+- **Skripte laufen in Reihenfolge.** Die Nummer im Dateinamen ist die Reihenfolge; `run_all.R` führt alle aus.
+- **Kommentare erklären das Warum.** Jede Entscheidung, die auch anders hätte ausfallen können, ist im Code als *Gabelung* markiert, mit der Alternative.
+- **Erst prüfen, dann rechnen.** `01_import.R` bricht mit einer klaren Meldung ab, wenn in den Daten etwas nicht stimmt (z. B. eine negative Standardabweichung).
+
+## Tests ausführen
+
+```r
+testthat::test_dir("tests/testthat")
+```
+
+Wenn Sie eine Funktion in `R/` ändern (z. B. die Faktoren Ihres Multiversums), zeigen die Tests, ob noch alles stimmt.

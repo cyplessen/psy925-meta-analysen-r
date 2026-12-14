@@ -1,8 +1,16 @@
 _book/
 .quarto/
-*_files/
+/*_files/
 .Rhistory
 .RData
 .Rproj.user/
 /.luarc.json
 *.knit.md
+slides/_slides/
+slides/.quarto/
+slides/*_files/
+vorlagen/meta-analyse-vorlage/output/
+vorlagen/meta-analyse-vorlage/data/clean/
+vorlagen/meta-analyse-vorlage/*.html
+
+/.quarto/

@@ -1,3 +1,104 @@
-# 07-abschluss
+---
+title: "Präsentationen und nächste Schritte"
+---
 
-In Arbeit.
+::: {.block-meta}
+**Block 7** · Dienstag, 22.06.2027, 13:00–16:00 · Graz · [Folien](slides/07-abschluss.html)
+:::
+
+Im letzten Block stellen Sie Ihr Projekt vor, geben einander Feedback und planen, wie aus dem Kursprojekt ein Kapitel, ein registriertes Protokoll oder ein Manuskript wird.
+
+::: {.callout-note}
+## Lernziele
+Nach diesem Block können Sie
+
+- die Ergebnisse einer Meta-Analyse in wenigen Minuten verständlich und ehrlich präsentieren,
+- eine Meta-Analyse nach PRISMA 2020 berichten,
+- Daten, Code und Bericht so ablegen, dass andere die Analyse nachrechnen können,
+- die nächsten Schritte für Ihr eigenes Projekt benennen.
+:::
+
+## Ablauf
+
+| Zeit | Teil |
+|:--|:--|
+| 13:00–13:10 | Ablauf und Feedback-Regeln |
+| 13:10–14:20 | Kurzpräsentationen, Teil 1 |
+| 14:20–14:30 | Pause |
+| 14:30–15:15 | Kurzpräsentationen, Teil 2 |
+| 15:15–15:40 | Input: berichten, teilen, publizieren |
+| 15:40–16:00 | Nächste Schritte, Abschlussreflexion, Feedback zum Kurs |
+
+Die genaue Zahl der Präsentationen pro Teil hängt von der Zahl der Projekte ab; die Reihenfolge wird in Block 6 festgelegt.
+
+## Die Kurzpräsentation
+
+**8 Minuten Vortrag, 4 Minuten Fragen und Feedback.** Teams im Publikationsprojekt präsentieren gemeinsam. Bewährter Aufbau mit einer Folie pro Punkt:
+
+1. **Die Frage** als PICOS, und warum sie wichtig ist.
+2. **Der Weg zu den Studien:** PRISMA-Flussdiagramm mit Zahlen.
+3. **Das Hauptergebnis:** Forest Plot, gepoolter Effekt mit Konfidenz- und Prädiktionsintervall.
+4. **Wie robust?** Heterogenität, Small-Study-Effekte, Risk of Bias; wenn vorhanden Moderatoren, Netzwerk oder Multiverse.
+5. **Wie sehr trauen Sie dem Ergebnis?** Eine ehrliche Einschätzung, z. B. nach GRADE.
+6. **Learnings:** Was war schwerer als gedacht? Was würden Sie beim nächsten Mal anders machen?
+
+Wer mit dem eigenen Projekt noch nicht bei den Ergebnissen ist, zeigt den Stand (z. B. Protokoll und Pilot-Extraktion) und die Analyse an Beispieldaten. Punkt 6 zählt für alle.
+
+::: {.callout-tip}
+## Feedback geben
+Jede Präsentation bekommt Rückmeldung von zwei vorab zugeteilten Personen, je eine Sache zu jedem Punkt:
+
+- **Klar war mir …**
+- **Nicht nachvollziehen konnte ich …**
+- **Als Nächstes würde ich …**
+:::
+
+## Berichten nach PRISMA 2020
+
+Die [PRISMA-2020-Checkliste](https://www.prisma-statement.org/prisma-2020-checklist) hat 27 Punkte, die ein vollständiger Bericht enthält. Die meisten haben Sie im Lauf des Kurses schon erarbeitet:
+
+| PRISMA-Abschnitt | Woher im Kurs |
+|:--|:--|
+| Protokoll und Registrierung | Arbeitspaket 1 (Block 2) |
+| Einschlusskriterien, Informationsquellen, Suchstrategie | Protokoll (Block 2) |
+| Auswahlprozess, Flussdiagramm | Screening-Zahlen (Block 2) |
+| Datenextraktion, Datenelemente | Extraktionsschema und Codebuch (Block 3) |
+| Risk of Bias der Studien | RoB-2-Urteile (Block 3) |
+| Effektmaße, Synthesemethoden | Analyse-Skripte (Block 4 und 5) |
+| Reporting Bias, Vertrauenswürdigkeit | Small-Study-Effekte, GRADE (Block 5) |
+| Abweichungen vom Protokoll | Im Bericht benennen und begründen |
+
+Abweichungen vom Protokoll sind normal. Wichtig ist, dass sie im Bericht stehen: was geplant war, was stattdessen gemacht wurde, und warum.
+
+## Reproduzierbar teilen
+
+Eine Meta-Analyse, die andere nachrechnen können, ist mehr wert: Fehler werden gefunden, und die Daten lassen sich für Aktualisierungen weiterverwenden.
+
+- **Daten:** der extrahierte Datensatz mit Codebuch als CSV.
+- **Code:** alle Skripte und der Quarto-Bericht; `run_all.R` rechnet alles neu.
+- **Umgebung:** die Datei `session_info.txt`, die `run_all.R` schreibt, hält R- und Paketversionen fest.
+- **Ort:** ein Projekt im [Open Science Framework](https://osf.io) oder ein GitHub-Repository mit Archiv bei [Zenodo](https://zenodo.org) (gibt eine DOI).
+
+## Wie es weitergehen kann
+
+| Ziel | Nächste Schritte |
+|:--|:--|
+| Kapitel der Masterarbeit oder Dissertation | Suche aktualisieren und vervollständigen, zweite Person für Screening und Extraktion gewinnen, Bericht zum Kapitel ausbauen |
+| Präregistriertes Protokoll | Protokoll nach PRISMA-P fertigstellen und bei PROSPERO oder OSF registrieren, bevor die Extraktion der Ergebnisse beginnt |
+| Manuskript | Zieljournal wählen, PRISMA-Checkliste ausfüllen, Daten und Code veröffentlichen |
+| Publikationsprojekt (Weg b) | Aufgaben und Zeitplan im Team festlegen; Ko-Autor:innenschaft richtet sich nach dem Beitrag |
+
+## Abschlussreflexion
+
+Die Abschlussreflexion ist der letzte Teil der Beurteilung: **ein bis zwei Seiten, Abgabe bis Dienstag, 06.07.2027.** Leitfragen:
+
+1. Was können Sie jetzt, das Sie vor dem Kurs nicht konnten?
+2. Welche Entscheidung in Ihrem Projekt war am schwierigsten, und wie haben Sie sie getroffen?
+3. Wo sehen Sie die größte Schwäche Ihrer Meta-Analyse?
+4. Was sind Ihre nächsten drei Schritte?
+
+## Zum Weiterlesen
+
+- Page, M. J., et al. (2021). The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. *BMJ, 372*, n71. <https://doi.org/10.1136/bmj.n71>
+- Harrer et al., [Kapitel 16: Reporting & Reproducibility](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/reporting-reproducibility.html)
+- Shea, B. J., et al. (2017). AMSTAR 2: a critical appraisal tool for systematic reviews. *BMJ, 358*, j4008. <https://doi.org/10.1136/bmj.j4008>

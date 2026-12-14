@@ -1,3 +1,48 @@
-# a1-r-lokal
+---
+title: "R auf dem eigenen Rechner"
+---
 
-In Arbeit.
+Im Kursbuch läuft R im Browser. Für Ihr eigenes Projekt brauchen Sie R auf Ihrem Rechner: Dort liegen Ihre Daten, und dort entsteht Ihr Bericht. Bitte installieren Sie alles **vor Block 1**; im Block helfen wir bei Problemen.
+
+## Installation in vier Schritten
+
+1. **R** (Version 4.4 oder neuer): <https://cran.r-project.org>
+2. **RStudio Desktop** <https://posit.co/download/rstudio-desktop/> oder **Positron** <https://positron.posit.co>. Beides sind Programme, in denen Sie R-Code schreiben und ausführen. Wer neu ist, nimmt RStudio.
+3. **Quarto** <https://quarto.org/docs/get-started/>. RStudio und Positron bringen Quarto schon mit; eine eigene Installation ist nur nötig, wenn das Rendern nicht klappt.
+4. **Pakete:** Öffnen Sie RStudio und führen Sie in der Konsole aus:
+
+```r
+install.packages(c("metafor", "meta", "netmeta", "testthat", "knitr", "rmarkdown"))
+```
+
+## Prüfen, ob alles läuft
+
+```r
+library(metafor)
+
+# Kursdaten direkt aus dem Netz laden
+depression <- read.csv(
+  "https://cyplessen.github.io/psy925-meta-analysen-r/data/depression_psyctr.csv"
+)
+pst <- subset(depression, condition_arm1 == "pst")
+rma(yi = g, sei = g_se, data = pst[!duplicated(pst$study), ])
+```
+
+Erscheint ein Modell-Output mit `k = 32`, ist alles bereit.
+
+## Unterschiede zwischen Browser und Rechner
+
+| | Im Kursbuch (Browser) | Auf Ihrem Rechner |
+|:--|:--|:--|
+| Installation | keine | einmalig, siehe oben |
+| Pakete | `metafor` ist vorinstalliert | alle CRAN-Pakete, auch `meta`, `netmeta`, `dmetar` |
+| Dateien | nur die Kursdaten | Ihre eigenen Daten und Skripte |
+| Speichern | Änderungen gehen beim Neuladen verloren | alles bleibt im Projektordner |
+| Wofür | ausprobieren, nachvollziehen, üben | Ihr Projekt |
+
+## Wenn etwas nicht funktioniert
+
+- **"there is no package called …"**: Das Paket ist nicht installiert. `install.packages("paketname")` ausführen.
+- **"cannot open file …"**: R sucht die Datei im falschen Ordner. Öffnen Sie das Projekt immer über die `.Rproj`-Datei; dann stimmen alle Pfade.
+- **Quarto rendert nicht**: Im Terminal `quarto check` ausführen; die Ausgabe zeigt, was fehlt.
+- Alles andere: Fehlermeldung kopieren und in den Kurs mitbringen. Die vollständige Meldung ist fast immer der schnellste Weg zur Lösung.

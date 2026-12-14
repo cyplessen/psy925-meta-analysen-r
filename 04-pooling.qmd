@@ -1,3 +1,274 @@
-# 04-pooling
+---
+title: "Pooling und Heterogenität"
+---
 
-In Arbeit.
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+::: {.block-meta}
+**Block 4** · Dienstag, 27.04.2027, 13:00–16:00 · Graz · [Folien](slides/04-pooling.html)
+:::
+
+Heute rechnen Sie Ihre erste richtige Meta-Analyse: Sie fassen die Effektstärken zu einer Gesamtschätzung zusammen, zeichnen einen Forest Plot und beschreiben, wie stark sich die Studien unterscheiden.
+
+::: {.callout-note}
+## Lernziele
+Nach diesem Block können Sie
+
+- erklären, warum präzise Studien mehr Gewicht bekommen, und das gewichtete Mittel von Hand berechnen,
+- Fixed-Effect- und Random-Effects-Modell unterscheiden und begründet wählen,
+- eine Meta-Analyse mit `rma()` rechnen und den Output lesen,
+- einen Forest Plot erstellen und interpretieren,
+- Heterogenität mit τ, I² und dem Prädiktionsintervall beschreiben,
+- prüfen, ob einzelne Studien das Ergebnis dominieren.
+:::
+
+```{webr}
+#| autorun: true
+#| edit: false
+#| caption: Vorbereitung (läuft automatisch)
+library(metafor)
+depression <- read.csv("data/depression_psyctr.csv")
+pst <- subset(depression, condition_arm1 == "pst")
+source("R/simulate_trials.R")
+source("R/effect_sizes.R")
+```
+
+## Ein Effekt pro Studie
+
+In Block 3 haben wir gesehen: Viele Studien liefern mehrere Effektstärken. Für die Analysen heute fassen wir sie pro Studie zu einem Wert zusammen. `aggregate()` braucht dafür eine Annahme, wie stark die Effekte innerhalb einer Studie korrelieren (`rho`).
+
+```{webr}
+pst_es <- escalc(yi = g, sei = g_se, data = pst)
+
+# Gabelung: rho = 0.6 ist eine übliche Annahme für verschiedene Fragebögen
+# derselben Personen. Alternativen: rho = 0.5 oder 0.8, oder Drei-Ebenen-Modell
+# (Block 5). Im Protokoll festlegen und in einer Sensitivitätsanalyse prüfen.
+pst_study <- aggregate(pst_es, cluster = study, rho = 0.6)
+
+nrow(pst_es)      # Effektstärken
+nrow(pst_study)   # Studien
+```
+
+## Gewichtung: präzise Studien zählen mehr
+
+Der einfache Mittelwert behandelt eine Studie mit 20 Personen wie eine mit 2000. Besser: Jede Studie wird mit dem **Kehrwert ihrer Varianz** gewichtet (inverse-variance weighting). Je kleiner der Standardfehler, desto größer das Gewicht.
+
+```{webr}
+weights <- 1 / pst_study$vi
+
+simple_mean <- mean(pst_study$yi)
+weighted_mean <- sum(weights * pst_study$yi) / sum(weights)
+
+round(c(einfach = simple_mean, gewichtet = weighted_mean), 3)
+
+# Welche Studien haben das größte Gewicht?
+weight_share <- round(100 * weights / sum(weights), 1)
+head(pst_study[order(-weight_share), "study"], 5)
+head(sort(weight_share, decreasing = TRUE), 5)
+```
+
+Das gewichtete Mittel ist deutlich kleiner als das einfache: Die großen, präzisen Studien zeigen kleinere Effekte als die kleinen. Merken Sie sich das; in Block 5 kommen wir als *Small-Study-Effekt* darauf zurück.
+
+Das gewichtete Mittel ist genau das, was das **Fixed-Effect-Modell** berechnet:
+
+```{webr}
+fixed_model <- rma(yi, vi, data = pst_study, method = "EE")
+fixed_model
+```
+
+## Fixed-Effect oder Random-Effects?
+
+| | Fixed-Effect-Modell | Random-Effects-Modell |
+|:--|:--|:--|
+| Annahme | Alle Studien schätzen **denselben** wahren Effekt | Jede Studie hat ihren **eigenen** wahren Effekt; diese streuen um einen Mittelwert |
+| Unterschiede zwischen Studien | nur Zufall (Stichprobenfehler) | Zufall **plus** echte Unterschiede (τ²) |
+| Gewichte | 1 / vᵢ | 1 / (vᵢ + τ²): kleine Studien bekommen relativ mehr Gewicht |
+| Was geschätzt wird | der eine gemeinsame Effekt | der **mittlere** wahre Effekt |
+| Passt, wenn | Studien nahezu identisch sind (z. B. Replikationen) | Studien sich in Population, Format, Dauer unterscheiden: in der Psychotherapieforschung fast immer |
+
+Psychotherapiestudien unterscheiden sich in Patient:innen, Therapeut:innen, Dauer und Kontrollbedingung. Wir erwarten also echte Unterschiede und rechnen ein Random-Effects-Modell.
+
+```{webr}
+# Gabelungen:
+# - method: Schätzer für tau². REML ist ein guter Standard;
+#   Alternativen sind "DL" (DerSimonian-Laird, älter) oder "PM" (Paule-Mandel).
+# - test = "knha": Hartung-Knapp-Korrektur. Sie macht das Konfidenzintervall
+#   ehrlicher, wenn es wenige Studien gibt. Ohne sie ist das KI oft zu schmal.
+random_model <- rma(
+  yi, vi,
+  data = pst_study,
+  method = "REML",
+  test = "knha",
+  slab = study
+)
+random_model
+```
+
+::: {.callout-note}
+## Den Output lesen
+- **estimate**: der mittlere wahre Effekt, hier Hedges g. Mit `ci.lb` und `ci.ub` das 95%-Konfidenzintervall.
+- **tau^2 / tau**: Varianz bzw. Standardabweichung der wahren Effekte. τ ist in derselben Einheit wie g und daher leichter zu interpretieren.
+- **I^2**: Anteil der beobachteten Streuung, der auf echte Unterschiede statt auf Zufall zurückgeht.
+- **Q**: Test, ob es überhaupt Heterogenität gibt. Bei wenigen Studien hat er wenig Power, bei vielen wird er fast immer signifikant.
+:::
+
+::: {.callout-tip}
+## Im Lehrbuch (Paket `meta`)
+Harrer et al., [Kapitel 4: Pooling Effect Sizes](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/pooling-es.html). Dasselbe Modell mit `meta`:
+
+```r
+library(meta)
+metagen(TE = yi, seTE = sqrt(vi), studlab = study, data = pst_study,
+        sm = "SMD", common = FALSE, random = TRUE,
+        method.tau = "REML", method.random.ci = "HK")
+```
+:::
+
+### Was ändert die Wahl des Schätzers?
+
+```{webr}
+tau_estimators <- c("DL", "REML", "PM")
+
+compare_estimator <- function(estimator) {
+  model <- rma(yi, vi, data = pst_study, method = estimator, test = "knha")
+  data.frame(
+    estimator = estimator,
+    g = round(as.numeric(model$b), 3),
+    ci_lower = round(model$ci.lb, 3),
+    ci_upper = round(model$ci.ub, 3),
+    tau = round(sqrt(model$tau2), 3)
+  )
+}
+
+do.call(rbind, lapply(tau_estimators, compare_estimator))
+```
+
+Die Unterschiede sind hier klein. Das ist nicht immer so, vor allem bei wenigen Studien. Deshalb gehört der Schätzer ins Protokoll; in Block 6 rechnen wir alle vertretbaren Varianten auf einmal.
+
+## Der Forest Plot
+
+Der Forest Plot zeigt jede Studie mit ihrem Effekt und Konfidenzintervall, die Größe des Quadrats ihr Gewicht, und unten die Raute mit dem gepoolten Effekt.
+
+```{webr}
+#| fig-height: 9
+#| fig-width: 8
+forest(
+  random_model,
+  order = "obs",                        # nach Effektgröße sortieren
+  addpred = TRUE,                       # Prädiktionsintervall als Linie unter der Raute
+  header = c("Studie", "g [95%-KI]"),
+  xlab = "Hedges g (positiv = Vorteil für PST)"
+)
+```
+
+## Heterogenität
+
+Die Studien streuen deutlich mehr, als der Zufall allein erklären würde. Wie viel mehr?
+
+```{webr}
+round(c(
+  tau = sqrt(random_model$tau2),
+  I2 = random_model$I2
+), 2)
+
+predict(random_model)
+```
+
+| Kennwert | Was er sagt | Was er nicht sagt |
+|:--|:--|:--|
+| τ | Wie stark die wahren Effekte streuen, in Einheiten von g | – |
+| I² | Welcher Anteil der Streuung echt ist (nicht Zufall) | Wie **groß** die Unterschiede sind: Bei großen Studien wird I² hoch, auch wenn τ klein ist |
+| Prädiktionsintervall | In welchem Bereich der wahre Effekt einer **neuen** Studie (oder eines neuen Settings) mit 95 % liegen wird | – |
+
+Das **Konfidenzintervall** sagt, wie genau wir den *mittleren* Effekt kennen. Das **Prädiktionsintervall** sagt, wie unterschiedlich die Effekte in der Praxis ausfallen können. Für Praktiker:innen ist das zweite oft die wichtigere Information: Reicht es bis unter null, kann PST in manchen Settings auch keinen Nutzen haben.
+
+::: {.callout-important}
+## Abstimmung
+Eine Meta-Analyse berichtet g = 0.50, 95%-KI [0.40, 0.60], I² = 85 %. Welche Aussage ist richtig?
+
+A. 85 % der Studien zeigen einen signifikanten Effekt.
+B. Die wahren Effekte der Studien unterscheiden sich vermutlich stark; wie stark, verrät I² allein nicht.
+C. Der Effekt ist unsicher, weil I² hoch ist.
+D. In einer neuen Studie wird g mit 95 % Wahrscheinlichkeit zwischen 0.40 und 0.60 liegen.
+
+<details><summary>Auflösung</summary>
+**B** ist richtig. A: I² ist ein Anteil an der Varianz, keine Anzahl Studien. C: Das KI ist schmal, der *mittlere* Effekt ist also gut geschätzt; hohe Heterogenität betrifft die Streuung um ihn. D: Das beschreibt das Prädiktionsintervall, nicht das Konfidenzintervall; es wäre hier viel breiter.
+</details>
+:::
+
+### Erst simulieren: findet das Modell die Wahrheit?
+
+Wir simulieren 40 Studien mit wahrem mittlerem Effekt 0.5 und τ = 0.3 und prüfen, ob das Modell beides wiederfindet. Verändern Sie `tau` auf 0 oder 0.6 und beobachten Sie I² und das Prädiktionsintervall.
+
+```{webr}
+simulated <- simulate_trials(n_studies = 40, true_effect = 0.5, tau = 0.3)
+simulated_g <- compute_hedges_g(
+  simulated$mean_arm1, simulated$sd_arm1, simulated$n_arm1,
+  simulated$mean_arm2, simulated$sd_arm2, simulated$n_arm2
+)
+simulated_model <- rma(yi = simulated_g$g, sei = simulated_g$g_se, method = "REML")
+
+round(c(
+  g = as.numeric(simulated_model$b),
+  tau = sqrt(simulated_model$tau2),
+  I2 = simulated_model$I2
+), 2)
+predict(simulated_model)
+```
+
+## Ausreißer und einflussreiche Studien
+
+Ein, zwei extreme Studien können das gepoolte Ergebnis verschieben. Zwei einfache Prüfungen:
+
+**Ausreißer:** Studien, deren Konfidenzintervall das Konfidenzintervall des gepoolten Effekts nicht berührt.
+
+```{webr}
+study_ci_lower <- pst_study$yi - 1.96 * sqrt(pst_study$vi)
+study_ci_upper <- pst_study$yi + 1.96 * sqrt(pst_study$vi)
+
+is_outlier <- study_ci_lower > random_model$ci.ub | study_ci_upper < random_model$ci.lb
+pst_study$study[is_outlier]
+```
+
+**Leave-one-out:** Das Modell wird jeweils ohne eine Studie neu gerechnet. Ändert sich das Ergebnis stark, wenn eine bestimmte Studie fehlt?
+
+```{webr}
+without_each <- leave1out(random_model)
+round(range(without_each$estimate), 2)
+```
+
+```{webr}
+# Sensitivitätsanalyse: das Modell ohne die Ausreißer
+model_without_outliers <- rma(
+  yi, vi,
+  data = pst_study[!is_outlier, ],
+  method = "REML", test = "knha"
+)
+round(c(
+  alle = as.numeric(random_model$b),
+  ohne_ausreisser = as.numeric(model_without_outliers$b)
+), 2)
+```
+
+Ausreißer werden **nicht** einfach gelöscht. Sie werden berichtet, die Hauptanalyse bleibt (wie im Protokoll festgelegt) mit allen Studien, und das Ergebnis ohne Ausreißer steht als Sensitivitätsanalyse daneben.
+
+::: {.callout-important}
+## Hands-on (75 Minuten)
+**Weg (a):** Lesen Sie Ihre extrahierten Daten in `03_analysis.R` bzw. `bericht.qmd` ein (Vorlage, [Anhang B](a2-vorlagen.qmd)), berechnen Sie die Effektstärken, fassen Sie mehrere Effekte pro Studie zusammen und rechnen Sie das Random-Effects-Modell mit Forest Plot. Haben Sie noch nicht genug Studien, arbeiten Sie mit den Metapsy-Daten zu einer Therapie Ihrer Wahl.
+
+**Weg (b):** Rechnen Sie die Hauptanalyse für Ihre Teamfrage und schreiben Sie drei Sätze Ergebnis, so wie sie im Abstract stehen würden.
+
+**Peer-Feedback (letzte 15 Minuten):** Tauschen Sie Ihren Forest Plot mit einer anderen Person. Kann sie aus der Abbildung allein sagen, wie groß der Effekt ist und wie stark die Studien streuen?
+:::
+
+## Bis zum nächsten Block
+
+- **Arbeitspaket 2: Extraktion** bis **Montag, 10.05.2027**.
+- Hauptanalyse im Quarto-Bericht fertigstellen: Random-Effects-Modell, Forest Plot, Heterogenität, Ausreißer.
+- Überlegen Sie, welche Moderatoren in Ihrem Protokoll stehen und ob Sie die Variablen dafür extrahiert haben.
+
+## Zum Weiterlesen
+
+- Harrer et al., [Kapitel 4: Pooling Effect Sizes](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/pooling-es.html), [Kapitel 5: Between-Study Heterogeneity](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/heterogeneity.html), [Kapitel 6: Forest Plots](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/forest.html)
+- Borenstein, M., Higgins, J. P. T., Hedges, L. V., & Rothstein, H. R. (2017). Basics of meta-analysis: I² is not an absolute measure of heterogeneity. *Research Synthesis Methods, 8*(1), 5–18. <https://doi.org/10.1002/jrsm.1230>
+- IntHout, J., Ioannidis, J. P. A., Rovers, M. M., & Goeman, J. J. (2016). Plea for routinely presenting prediction intervals in meta-analysis. *BMJ Open, 6*, e010247. <https://doi.org/10.1136/bmjopen-2015-010247>

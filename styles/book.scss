@@ -6,5 +6,7 @@ $headings-font-weight: 600;
 
 /*-- scss:rules --*/
 .callout-tip .callout-header { background-color: #e9faf6; }
-h1, h2 { border-bottom: 1px solid #000; padding-bottom: .2em; }
+h2 { border-bottom: 1px solid #000; padding-bottom: .2em; }
+// Code-Editor etwas kleiner, damit auch lange Zeilen ohne Scrollen sichtbar sind.
+.cm-editor, .exercise-cell pre, .cell-output pre { font-size: 0.82em; }
 .block-meta { border-top: 1px solid #000; border-bottom: 1px solid #000; padding: .6em 0; margin-bottom: 1.5em; font-size: .95em; }

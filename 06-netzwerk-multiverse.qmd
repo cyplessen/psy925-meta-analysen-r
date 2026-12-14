@@ -1,3 +1,392 @@
-# 06-netzwerk-multiverse
+---
+title: "Netzwerk- und Multiverse-Meta-Analyse"
+---
 
-In Arbeit.
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+::: {.block-meta}
+**Block 6** · Dienstag, 08.06.2027, 13:00–16:00 · **online** · [Folien](slides/06-netzwerk-multiverse.html)
+:::
+
+Bisher haben wir eine Therapie mit Kontrollbedingungen verglichen und dafür eine Reihe von Entscheidungen getroffen. Heute gehen wir in zwei Richtungen weiter. Die **Netzwerk-Meta-Analyse** vergleicht viele Behandlungen auf einmal, auch solche, die nie direkt gegeneinander getestet wurden. Die **Multiverse-Meta-Analyse** fragt, wie stark unser Ergebnis von den Entscheidungen abhängt, die wir getroffen haben.
+
+::: {.callout-note}
+## Lernziele
+Nach diesem Block können Sie
+
+- direkte und indirekte Evidenz unterscheiden und einen indirekten Vergleich von Hand berechnen,
+- eine einfache Netzwerk-Meta-Analyse rechnen und die Annahmen Transitivität und Konsistenz erklären,
+- die Analyseentscheidungen einer Meta-Analyse als Raster von Spezifikationen aufschreiben,
+- eine Multiverse-Meta-Analyse rechnen und als Specification Curve darstellen,
+- benennen, welche Entscheidungen das Ergebnis tragen und welche kaum eine Rolle spielen.
+:::
+
+```{webr}
+#| autorun: true
+#| edit: false
+#| caption: Vorbereitung (läuft automatisch)
+library(metafor)
+depression <- read.csv("data/depression_psyctr.csv")
+pst <- subset(depression, condition_arm1 == "pst")
+pst_es <- escalc(yi = g, sei = g_se, data = pst)
+pst_study <- aggregate(pst_es, cluster = study, rho = 0.6)
+source("R/network.R")
+source("R/multiverse.R")
+```
+
+## Teil 1: Netzwerk-Meta-Analyse {.unnumbered}
+
+## Direkte und indirekte Evidenz
+
+Ist kognitive Verhaltenstherapie (KVT) wirksamer als Problemlösetherapie (PST)? Am besten beantworten das Studien, die beide direkt vergleichen: **direkte Evidenz**. Davon gibt es oft wenige. Es gibt aber viele Studien "KVT gegen Warteliste" und "PST gegen Warteliste". Über den gemeinsamen Vergleichspartner lässt sich der Unterschied **indirekt** schätzen:
+
+> Effekt (KVT vs. PST) = Effekt (KVT vs. Warteliste) − Effekt (PST vs. Warteliste)
+
+Die Unsicherheiten addieren sich dabei: Ein indirekter Vergleich ist immer ungenauer als die beiden direkten, aus denen er entsteht.
+
+```{webr}
+# Ein Effekt pro Studie, getrennt für KVT und PST, jeweils gegen Warteliste
+pool_against_waitlist <- function(therapy) {
+  therapy_data <- subset(depression, condition_arm1 == therapy & condition_arm2 == "wl")
+  therapy_es <- escalc(yi = g, sei = g_se, data = therapy_data)
+  therapy_study <- aggregate(therapy_es, cluster = study, rho = 0.6)
+  rma(yi, vi, data = therapy_study, method = "REML")
+}
+cbt_vs_waitlist <- pool_against_waitlist("cbt")
+pst_vs_waitlist <- pool_against_waitlist("pst")
+
+# Indirekter Vergleich: Differenz der Effekte, Summe der Varianzen
+indirect_estimate <- coef(cbt_vs_waitlist) - coef(pst_vs_waitlist)
+indirect_se <- sqrt(cbt_vs_waitlist$se^2 + pst_vs_waitlist$se^2)
+
+round(c(
+  cbt_vs_wl = coef(cbt_vs_waitlist)[[1]],
+  pst_vs_wl = coef(pst_vs_waitlist)[[1]],
+  cbt_vs_pst = indirect_estimate[[1]],
+  ci_lower = indirect_estimate[[1]] - 1.96 * indirect_se,
+  ci_upper = indirect_estimate[[1]] + 1.96 * indirect_se
+), 2)
+```
+
+## Das Netzwerk
+
+Eine Netzwerk-Meta-Analyse macht das für alle Behandlungen gleichzeitig und nutzt dabei alle Verbindungen. Wir bauen das Netzwerk aus dem Kursdatensatz. Eine Vereinfachung für heute: Wir nehmen nur Studien mit genau einem Vergleich (zwei Arme). Mehrarmige Studien brauchen eine zusätzliche Korrektur, die das Paket `netmeta` automatisch übernimmt (siehe unten).
+
+```{webr}
+depression$comparison <- paste(depression$condition_arm1, depression$condition_arm2)
+
+# Wie viele verschiedene Vergleiche hat jede Studie?
+comparisons_per_study <- tapply(depression$comparison, depression$study,
+                                function(x) length(unique(x)))
+two_arm_studies <- names(comparisons_per_study)[comparisons_per_study == 1]
+
+# "other psy" ist eine Sammelkategorie und keine einzelne Behandlung
+two_arm <- subset(depression, study %in% two_arm_studies & condition_arm1 != "other psy")
+two_arm_es <- escalc(yi = g, sei = g_se, data = two_arm)
+network_data <- aggregate(two_arm_es, cluster = study, rho = 0.6)
+
+nrow(network_data)
+table(network_data$condition_arm1, network_data$condition_arm2)
+```
+
+```{webr}
+#| fig-height: 6
+# Das Netzwerk zeichnen: Therapien links, Kontrollen rechts,
+# Linienstärke = Anzahl der Studien
+comparison_counts <- as.data.frame(
+  table(therapy = network_data$condition_arm1, control = network_data$condition_arm2),
+  stringsAsFactors = FALSE
+)
+comparison_counts <- subset(comparison_counts, Freq > 0)
+therapies <- sort(unique(comparison_counts$therapy))
+controls <- sort(unique(comparison_counts$control))
+therapy_y <- setNames(seq(1, 0, length.out = length(therapies)), therapies)
+control_y <- setNames(seq(0.8, 0.2, length.out = length(controls)), controls)
+
+plot(NULL, xlim = c(-0.2, 1.2), ylim = c(-0.05, 1.05), axes = FALSE, xlab = "", ylab = "",
+     main = "Netzwerk: Psychotherapien und Kontrollbedingungen")
+segments(0, therapy_y[comparison_counts$therapy], 1, control_y[comparison_counts$control],
+         lwd = sqrt(comparison_counts$Freq), col = "grey50")
+points(rep(0, length(therapies)), therapy_y, pch = 19, cex = 1.5)
+points(rep(1, length(controls)), control_y, pch = 19, cex = 1.5)
+text(-0.03, therapy_y, therapies, pos = 2)
+text(1.03, control_y, controls, pos = 4)
+```
+
+::: {.callout-warning}
+## Was diesem Netzwerk fehlt
+In diesem Datensatz gibt es **keine direkten Vergleiche zwischen zwei Therapien**: Jede Therapie ist nur mit Kontrollbedingungen verbunden. Alle Therapie-gegen-Therapie-Vergleiche sind hier also rein indirekt. Für eine echte Netzwerk-Meta-Analyse nähme man die Studien mit direkten Vergleichen dazu (bei Metapsy ein eigener Datensatz). Zum Lernen des Prinzips reicht unser Netzwerk.
+:::
+
+## Das Netzwerkmodell
+
+Im Kern ist eine Netzwerk-Meta-Analyse eine Meta-Regression: Jede Behandlung bekommt eine Spalte, jeder Vergleich "A gegen B" eine +1 bei A und eine −1 bei B. Eine Behandlung dient als **Referenz** (hier die Warteliste) und bekommt keine Spalte. `build_contrast_matrix()` aus `R/network.R` baut diese Matrix:
+
+```{webr}
+contrast_matrix <- build_contrast_matrix(
+  treatment_1 = network_data$condition_arm1,
+  treatment_2 = network_data$condition_arm2,
+  reference = "wl"
+)
+# Die ersten Zeilen: welcher Vergleich ist das jeweils?
+head(cbind(network_data[, c("condition_arm1", "condition_arm2")], contrast_matrix), 4)
+```
+
+```{webr}
+network_model <- rma(
+  yi, vi,
+  mods = contrast_matrix,
+  intercept = FALSE,
+  data = network_data,
+  method = "REML", test = "knha"
+)
+
+# Effekt jeder Behandlung gegenüber der Warteliste
+network_effects <- data.frame(
+  treatment = rownames(network_model$b),
+  g_vs_waitlist = round(as.numeric(network_model$b), 2),
+  ci_lower = round(network_model$ci.lb, 2),
+  ci_upper = round(network_model$ci.ub, 2)
+)
+network_effects[order(-network_effects$g_vs_waitlist), ]
+```
+
+Jede Zeile ist der Effekt gegenüber der Warteliste. Beachten Sie die Zeile `cau`: Care as usual ist der Warteliste leicht überlegen, obwohl keine Studie die beiden direkt verglichen hat. Das Modell erschließt es daraus, dass dieselben Therapien gegen Care as usual kleinere Effekte zeigen als gegen die Warteliste.
+
+Jeden beliebigen Vergleich lesen Sie mit `compare_treatments()` ab:
+
+```{webr}
+compare_treatments(network_model, "cbt", "pst", reference = "wl")
+compare_treatments(network_model, "pst", "cau", reference = "wl")
+```
+
+Im Netzwerk ist der Unterschied zwischen KVT und PST klein (g ≈ 0.16), und das Konfidenzintervall schließt null ein. Von Hand, nur über die Warteliste, kamen wir oben auf etwa 0.32. Der Unterschied entsteht, weil das Netzwerk auch die Studien gegen Care as usual und andere Kontrollen nutzt, in denen die beiden Therapien näher beieinander liegen. Wenn zwei Wege zu verschiedenen Antworten führen, ist das ein Hinweis, die Annahmen genauer anzusehen.
+
+```{webr}
+#| fig-height: 5
+# Alle Behandlungen gegen die Warteliste, sortiert
+sorted_effects <- network_effects[order(network_effects$g_vs_waitlist), ]
+row_position <- seq_len(nrow(sorted_effects))
+
+plot(sorted_effects$g_vs_waitlist, row_position, xlim = c(-0.2, 1.7), pch = 19,
+     yaxt = "n", ylab = "", xlab = "Hedges g gegenüber Warteliste",
+     main = "Netzwerk-Schätzungen mit 95%-Konfidenzintervall")
+segments(sorted_effects$ci_lower, row_position, sorted_effects$ci_upper, row_position)
+abline(v = 0, lty = 2)
+axis(2, at = row_position, labels = sorted_effects$treatment, las = 1)
+```
+
+## Drei Prüffragen
+
+| Frage | Bedeutung | In unserem Beispiel |
+|:--|:--|:--|
+| **Transitivität** | Sind die Studien der verschiedenen Vergleiche einander ähnlich genug, dass der Umweg über die Kontrolle fair ist? | Fraglich: Wartelisten-Studien rekrutieren oft über Anzeigen, Care-as-usual-Studien in der Versorgung. Sind die Patient:innen vergleichbar? |
+| **Konsistenz** | Stimmen direkte und indirekte Evidenz überein, wo es beide gibt? | Nicht prüfbar, weil direkte Therapie-Vergleiche fehlen |
+| **Rangfolge** | Wie sicher ist die Reihenfolge der Behandlungen? | Die Konfidenzintervalle überlappen stark. Life Review Therapy (`lrt`) steht oben, beruht aber auf wenigen kleinen Studien |
+
+Eine Rangfolge wirkt eindeutiger, als die Daten sind. Lesen Sie sie immer zusammen mit den Konfidenzintervallen der Unterschiede. Ausführlich: VO Methoden der Psychotherapieforschung, Sitzung 10.
+
+## Im eigenen Projekt: `netmeta`
+
+Für Ihr Projekt nutzen Sie das Paket `netmeta`. Es behandelt mehrarmige Studien korrekt, prüft die Konsistenz und zeichnet das Netzwerk. Der folgende Code läuft in R auf Ihrem Rechner (nicht hier im Browser):
+
+```r
+# install.packages("netmeta")
+library(netmeta)
+
+network_meta <- netmeta(
+  TE = yi, seTE = sqrt(vi),
+  treat1 = condition_arm1, treat2 = condition_arm2,
+  studlab = study,
+  data = network_data,
+  sm = "SMD",
+  common = FALSE,              # Random-Effects-Modell
+  reference.group = "wl"
+)
+
+netgraph(network_meta)                                   # Netzwerk zeichnen
+forest(network_meta)                                     # alle gegen die Referenz
+netrank(network_meta, small.values = "undesirable")      # Rangfolge (P-Scores)
+netsplit(network_meta)                                   # direkte vs. indirekte Evidenz
+```
+
+::: {.callout-tip}
+## Im Lehrbuch
+Harrer et al., [Kapitel 12: Network Meta-Analysis](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/netwma.html), mit `netmeta` und einer Bayes'schen Variante.
+:::
+
+## Teil 2: Multiverse-Meta-Analyse {.unnumbered}
+
+## Der Garten der sich verzweigenden Pfade
+
+In den Blöcken 3 bis 5 haben wir an vielen Stellen im Code "Gabelung" notiert: Stellen, an denen eine andere, ebenso vertretbare Entscheidung möglich gewesen wäre. Für die Problemlösetherapie haben wir je nach Analyse Effekte zwischen ungefähr 0 und 0.57 gesehen. Welcher stimmt?
+
+Eine **Multiverse-Meta-Analyse** wählt nicht einen Pfad, sondern rechnet **alle vertretbaren Kombinationen** und zeigt die Verteilung der Ergebnisse. Zwei Schritte:
+
+1. **Welche Faktoren?** Entscheidungen auflisten, bei denen sich vernünftige Forschende unterscheiden könnten, mit ihren Stufen.
+2. **Wie rechnen?** Jede Kombination der Stufen ist eine Spezifikation; für jede wird das Modell gerechnet.
+
+Für unser Beispiel:
+
+| Faktor | Stufen | Warum vertretbar |
+|:--|:--|:--|
+| Risk of Bias | alle Studien / mindestens 3 von 4 Kriterien / alle 4 Kriterien | Strengere Auswahl senkt das Verzerrungsrisiko, kostet aber Studien |
+| Ausreißer | behalten / entfernen | Ausreißer können echte Unterschiede oder Fehler sein |
+| τ²-Schätzer | REML / DL / PM | Alle drei sind gebräuchlich |
+| Bias-Korrektur | keine / PET-PEESE | Unkorrigiert ist Standard; bei Small-Study-Effekten wird eine Korrektur empfohlen |
+
+## Schritt 1: das Raster der Spezifikationen
+
+```{webr}
+specification_grid <- build_specification_grid()
+
+nrow(specification_grid)     # 3 × 2 × 3 × 2
+head(specification_grid)
+```
+
+Jede Zeile ist eine vollständige Analyse. Sehen Sie sich an, wie die Funktion gebaut ist: Sie ist nicht mehr als ein `expand.grid()`.
+
+```{webr}
+build_specification_grid
+```
+
+## Schritt 2: eine Spezifikation rechnen und prüfen
+
+Bevor wir alle rechnen, prüfen wir eine einzige von Hand. Spezifikation 1 ist unsere Hauptanalyse aus Block 4:
+
+```{webr}
+specification_grid[1, ]
+
+fit_specification(
+  study_data = pst_study,
+  risk_of_bias = "alle",
+  outliers = "behalten",
+  tau_estimator = "REML",
+  bias_correction = "keine"
+)
+
+# Von Hand, wie in Block 4:
+by_hand <- rma(yi, vi, data = pst_study, method = "REML", test = "knha")
+round(c(g = coef(by_hand)[[1]], ci_lower = by_hand$ci.lb, ci_upper = by_hand$ci.ub), 4)
+```
+
+Die Werte stimmen überein. Erst jetzt lohnt es sich, alles zu rechnen.
+
+## Schritt 3: das ganze Multiversum
+
+```{webr}
+multiverse_results <- run_multiverse(pst_study, specification_grid)
+
+summary(multiverse_results$g)
+
+# In welchem Anteil der Spezifikationen liegt das ganze KI über null?
+mean(multiverse_results$ci_lower > 0)
+```
+
+Dieselben 32 Studien, 36 vertretbare Analysen: Die Schätzungen reichen von leicht negativ bis 0.57, und nur in der Hälfte der Spezifikationen schließt das Konfidenzintervall die Null aus.
+
+## Die Specification Curve
+
+Die Specification Curve sortiert alle Spezifikationen nach der Größe ihres Effekts. Die Farbe zeigt hier die Bias-Korrektur.
+
+```{webr}
+#| fig-height: 6
+sorted_results <- multiverse_results[order(multiverse_results$g), ]
+rank_position <- seq_len(nrow(sorted_results))
+point_colour <- ifelse(sorted_results$bias_correction == "keine", "#1a7f6e", "#b3541e")
+
+plot(rank_position, sorted_results$g, pch = 19, col = point_colour,
+     ylim = range(c(sorted_results$ci_lower, sorted_results$ci_upper)),
+     xlab = "Spezifikationen, sortiert nach Effektgröße", ylab = "Hedges g",
+     main = "Problemlösetherapie bei Depression: 36 vertretbare Analysen")
+segments(rank_position, sorted_results$ci_lower, rank_position, sorted_results$ci_upper,
+         col = point_colour)
+abline(h = 0, lty = 2)
+text(30, 0.05, "ohne Korrektur", col = "#1a7f6e")
+text(8, 0.55, "PET-PEESE", col = "#b3541e")
+```
+
+## Welche Entscheidungen zählen?
+
+```{webr}
+median_by_level <- function(factor_name) {
+  round(tapply(multiverse_results$g, multiverse_results[[factor_name]], median), 2)
+}
+
+median_by_level("tau_estimator")
+median_by_level("outliers")
+median_by_level("risk_of_bias")
+median_by_level("bias_correction")
+```
+
+Das ist das eigentliche Ergebnis einer Multiverse-Analyse:
+
+- Der **τ²-Schätzer** spielt hier praktisch keine Rolle. Über ihn muss man nicht streiten.
+- **Risk of Bias** und vor allem die **Bias-Korrektur** tragen das Ergebnis. Wer nur Studien mit geringem Verzerrungsrisiko einschließt oder für Small-Study-Effekte korrigiert, findet einen deutlich kleineren Effekt.
+
+Die ehrliche Zusammenfassung lautet also nicht "g = 0.57", sondern: *Der Effekt der Problemlösetherapie liegt je nach vertretbarer Analyse zwischen ungefähr null und 0.57; wie groß er wirklich ist, hängt davon ab, wie man mit Verzerrungsrisiko und Small-Study-Effekten umgeht.*
+
+::: {.callout-warning}
+## Grenzen
+Eine Multiverse-Analyse ist nur so gut wie die Auswahl ihrer Faktoren. Nicht jede denkbare Analyse ist auch vertretbar, und nicht alle Spezifikationen sind gleich gut begründet: PET-PEESE etwa überkorrigiert bei hoher Heterogenität. Der Median über alle Spezifikationen ist deshalb **kein** besserer Schätzer des wahren Effekts. Das Multiversum zeigt, wie robust ein Ergebnis ist und woran es hängt.
+:::
+
+### Übung: ein eigenes Multiversum
+
+Rechnen Sie das Multiversum nur für die unkorrigierten Modelle (`bias_correction = "keine"`). Wie viele Spezifikationen bleiben, und wie groß ist die Spannweite der Effekte jetzt?
+
+```{webr}
+#| exercise: ex_multiverse
+small_grid <- build_specification_grid(bias_correction = ______)
+small_results <- run_multiverse(pst_study, small_grid)
+nrow(small_results)
+round(range(small_results$g), 2)
+```
+
+::: {.solution exercise="ex_multiverse"}
+::: {.callout-tip collapse="false"}
+## Lösung
+```r
+small_grid <- build_specification_grid(bias_correction = "keine")
+small_results <- run_multiverse(pst_study, small_grid)
+nrow(small_results)
+round(range(small_results$g), 2)
+```
+Es bleiben 18 Spezifikationen mit Effekten zwischen 0.28 und 0.57. Auch ohne Bias-Korrektur halbiert sich der Effekt, wenn nur Studien mit geringem Verzerrungsrisiko eingehen.
+:::
+:::
+
+## Weitere fortgeschrittene Methoden: ein Ausblick
+
+| Methode | Frage | Einstieg |
+|:--|:--|:--|
+| Meta-Analyse individueller Patient:innendaten (IPD) | Für **wen** wirkt die Behandlung? | Riley et al. (2010) |
+| Komponenten-Netzwerk-Meta-Analyse | **Welche Bestandteile** einer Behandlung tragen den Effekt? | `netmeta::netcomb()`; Furukawa et al. (2021) |
+| Bayes'sche Meta-Analyse | Vorwissen einbeziehen, Unsicherheit über τ abbilden | Harrer et al., Kapitel 13; Paket `brms` |
+| Lebende systematische Reviews | Wie bleibt ein Review aktuell? | Elliott et al. (2017); metapsy.org |
+
+::: {.callout-important}
+## Hands-on in Breakout-Räumen (75 Minuten)
+Wählen Sie, was zu Ihrem Projekt passt:
+
+**Multiverse:** Listen Sie die drei bis fünf Entscheidungen Ihrer eigenen Meta-Analyse auf, die Ihnen am schwersten gefallen sind. Passen Sie `R/multiverse.R` aus der Vorlage an Ihre Faktoren an (die Tests in `tests/` helfen Ihnen zu prüfen, ob Ihr Raster stimmt), und zeichnen Sie Ihre Specification Curve.
+
+**Netzwerk:** Wenn Ihre Frage mehr als zwei Behandlungen umfasst: Zeichnen Sie Ihr Netzwerk, prüfen Sie, ob es zusammenhängt, und rechnen Sie es lokal mit `netmeta`.
+
+**Für alle (letzte 20 Minuten):** Lassen Sie `run_all.R` in einem frischen R-Prozess laufen. Rechnet Ihre Pipeline von den Rohdaten bis zum Bericht ohne Handarbeit durch?
+:::
+
+## Bis zum nächsten Block
+
+- **Arbeitspaket 3: Analyse in R** bis **Montag, 21.06.2027**: der reproduzierbare Quarto-Bericht mit Code.
+- **Kurzpräsentation** vorbereiten: etwa 8 Minuten, Aufbau siehe [Block 7](07-abschluss.qmd).
+
+## Zum Weiterlesen
+
+- Plessen, C. Y., Karyotaki, E., Miguel, C., Ciharova, M., & Cuijpers, P. (2023). Exploring the efficacy of psychotherapies for depression: A multiverse meta-analysis. *BMJ Mental Health, 26*(1), e300626.
+- Voracek, M., Kossmeier, M., & Tran, U. S. (2019). Which data to meta-analyze, and how? A specification-curve and multiverse-analysis approach to meta-analysis. *Zeitschrift für Psychologie, 227*(1), 64–82.
+- Cuijpers, P., et al. (2021). Psychotherapies for depression: A network meta-analysis covering efficacy, acceptability and long-term outcomes of all main treatment types. *World Psychiatry, 20*(2), 283–293.
+- Salanti, G. (2012). Indirect and mixed-treatment comparison, network, or multiple-treatments meta-analysis. *Research Synthesis Methods, 3*(2), 80–97.
+- Furukawa, T. A., et al. (2021). Dismantling, optimising, and personalising internet cognitive behavioural therapy for depression: A systematic review and component network meta-analysis using individual participant data. *Lancet Psychiatry, 8*(6), 500–511.
+- Riley, R. D., Lambert, P. C., & Abo-Zaid, G. (2010). Meta-analysis of individual participant data: Rationale, conduct, and reporting. *BMJ, 340*, c221.
+- Elliott, J. H., et al. (2017). Living systematic review: 1. Introduction: the why, what, when, and how. *Journal of Clinical Epidemiology, 91*, 23–30.
